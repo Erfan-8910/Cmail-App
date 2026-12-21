@@ -60,7 +60,7 @@ jobs:
           du -sh ../android/app/src/main/assets/shell | sed 's/^/Shell size: /'
 
       - name: ☕ JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
