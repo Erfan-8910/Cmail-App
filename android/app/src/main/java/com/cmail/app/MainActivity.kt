@@ -175,7 +175,7 @@ class MainActivity : ComponentActivity() {
         app.overScrollMode = View.OVER_SCROLL_NEVER
         app.settings.apply {
             javaScriptEnabled = true; domStorageEnabled = true
-            allowFileAccess = false; allowContentAccess = true
+            allowFileAccess = false; allowContentAccess = false
             mediaPlaybackRequiresUserGesture = false
             setSupportMultipleWindows(false)
             textZoom = 100
@@ -197,12 +197,12 @@ class MainActivity : ComponentActivity() {
             }
             override fun onPageFinished(view: WebView, url: String?) { appLoaded = true; pushInsets(); CookieManager.getInstance().flush() }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                Log.w("Cmail", "app error ${request.url} ${error.description}")
+                if (BuildConfig.DEBUG) Log.w("Cmail", "app error ${request.url} ${error.description}")
             }
         }
         app.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams) = chooseFiles(cb, params)
-            override fun onConsoleMessage(m: ConsoleMessage): Boolean { Log.d("CmailJS", "${m.message()} @${m.sourceId()}:${m.lineNumber()}"); return true }
+            override fun onConsoleMessage(m: ConsoleMessage): Boolean { if (BuildConfig.DEBUG) Log.d("CmailJS", "${m.message()} @${m.sourceId()}:${m.lineNumber()}"); return true }
         }
         app.setDownloadListener { url, ua, cd, mime, _ -> download(url, URLUtil.guessFileName(url, cd, mime), ua, mime) }
     }
@@ -239,7 +239,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun set(key: String, json: String) {
             val v = try { JSONObject("{\"v\":$json}").get("v") } catch (_: Throwable) { return }
             when (key) {
-                "url" -> { Prefs.setUrl(c, v.toString()); Prefs.setLastSeen(c, 0); main.post { Notifier.schedule(c) } }
+                "url" -> { val u = v.toString(); if (!Safety.isPanelUrl(u)) return; Prefs.setUrl(c, u); Prefs.setLastSeen(c, 0); main.post { Notifier.schedule(c) } }
                 "notify" -> { Prefs.setNotify(c, v == true); main.post { Notifier.schedule(c); if (v == true) InstantWatch.start(c) else InstantWatch.stop(c) } }
                 "lockon" -> Prefs.setLockOn(c, v == true)
                 "instant" -> { Prefs.setInstant(c, v == true); main.post { if (v == true) InstantWatch.start(c) else InstantWatch.stop(c) } }
@@ -249,12 +249,15 @@ class MainActivity : ComponentActivity() {
                 "introDone" -> Prefs.setIntroDone(c, v == true)
             }
         }
-        @JavascriptInterface fun probe(raw: String, id: String) {
+        @JavascriptInterface fun probe(raw: String, id0: String) {
+            val id = id0.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(40)
             Thread {
                 val res = JSONObject()
                 try {
                     var base = raw.trim().trimEnd('/')
-                    if (!base.startsWith("http")) base = "https://$base"
+                    // the panel is only ever reached over HTTPS, whatever was typed
+                    base = "https://" + base.removePrefix("https://").removePrefix("http://")
+                    if (!Safety.isPanelUrl(base)) throw java.net.UnknownHostException()
                     val (hc, hb) = Http.get("$base/api/health")
                     val health = try { JSONObject(hb) } catch (_: Throwable) { null }
                     // a real Cmail answers its liveness probe with service "cmail", a clock, and a setup status of its own shape
@@ -275,7 +278,7 @@ class MainActivity : ComponentActivity() {
         }
         @JavascriptInterface fun askNotify(id: String) { main.post {
             if (Notifier.granted(c)) { js(app, "window.__nativeCb('$id','{\"granted\":true}')"); return@post }
-            if (Build.VERSION.SDK_INT >= 33) { permCbId = id; askPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            if (Build.VERSION.SDK_INT >= 33) { permCbId = id.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(40); askPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }
             else { openNotifSettings(); js(app, "window.__nativeCb('$id','{\"granted\":false}')") }
         } }
         @JavascriptInterface fun enterPanel(hash: String) { main.post {
@@ -338,7 +341,7 @@ class MainActivity : ComponentActivity() {
             WebStorage.getInstance().deleteAllData(); Notifier.schedule(c)
         } }
         @JavascriptInterface fun exit() { main.post { moveTaskToBack(true) } }
-        @JavascriptInterface fun log(s: String) { Log.e("CmailJS", s) }
+        @JavascriptInterface fun log(s: String) { if (BuildConfig.DEBUG) Log.e("CmailJS", s) }
     }
 
     // ───────────────────────── classic panel ─────────────────────────
@@ -350,7 +353,7 @@ class MainActivity : ComponentActivity() {
         w.settings.apply {
             javaScriptEnabled = true; domStorageEnabled = true
             setSupportMultipleWindows(true); javaScriptCanOpenWindowsAutomatically = true
-            allowFileAccess = false; allowContentAccess = true
+            allowFileAccess = false; allowContentAccess = false
             useWideViewPort = true; loadWithOverviewMode = true; textZoom = 100
             userAgentString = "$userAgentString CmailAndroid/${BuildConfig.VERSION_NAME}"
         }
@@ -358,7 +361,7 @@ class MainActivity : ComponentActivity() {
         w.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val u = request.url
-                if ((u.scheme == "https" || u.scheme == "http") && u.host == panelHost) return false
+                if (u.scheme == "https" && u.host == panelHost) return false
                 if (u.scheme == "blob" || u.scheme == "data" || u.scheme == "about") return false
                 external(u.toString()); return true
             }
@@ -444,10 +447,13 @@ class MainActivity : ComponentActivity() {
 
     private fun download(url: String, name: String, ua: String?, mime: String?) {
         if (url.startsWith("blob:") || url.startsWith("data:")) return
+        val target = Uri.parse(url)
+        if (target.scheme != "https") { external(url); return }
         try {
             val safe = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "file" }
             val req = DownloadManager.Request(Uri.parse(url)).apply {
-                addRequestHeader("Cookie", CookieManager.getInstance().getCookie(url) ?: "")
+                // the session cookie goes only to your own panel, never to a link inside a letter
+                if (target.host == panelHost) CookieManager.getInstance().getCookie(url)?.let { addRequestHeader("Cookie", it) }
                 if (ua != null) addRequestHeader("User-Agent", ua)
                 if (mime != null) setMimeType(mime)
                 setTitle(safe)
@@ -501,7 +507,16 @@ class MainActivity : ComponentActivity() {
         val box = FrameLayout(this).apply { setBackgroundColor(if (dark) 0xFF0B0C10.toInt() else Color.WHITE) }
         val w = WebView(this)
         w.settings.javaScriptEnabled = true; w.settings.domStorageEnabled = true
-        w.webViewClient = WebViewClient()
+        w.settings.allowFileAccess = false; w.settings.allowContentAccess = false
+        // a pop-up may only show your own panel; anything else opens in the browser instead of inside Cmail
+        w.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val u = request.url
+                if (u.scheme == "https" && u.host == panelHost) return false
+                if (u.scheme == "about" || u.scheme == "blob") return false
+                external(u.toString()); d.dismiss(); return true
+            }
+        }
         w.webChromeClient = object : WebChromeClient() { override fun onCloseWindow(window: WebView) { d.dismiss() } }
         box.addView(w, FrameLayout.LayoutParams(-1, -1).apply { topMargin = insetTop })
         val close = ImageView(this).apply {
@@ -539,6 +554,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun external(url: String) {
+        // only ordinary links leave the app: no file:, content:, intent: or javascript: tricks from a letter
+        if (!Safety.isOpenable(url)) { toast("✗"); return }
         try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         catch (_: Throwable) { toast("✗") }
     }

@@ -1,0 +1,14 @@
+# Weekly checks so a vulnerable library never sits unnoticed
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /shell
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

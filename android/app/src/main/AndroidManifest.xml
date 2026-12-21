@@ -17,6 +17,9 @@
         android:supportsRtl="true"
         android:hardwareAccelerated="true"
         android:usesCleartextTraffic="false"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_rules"
         android:theme="@style/Theme.Cmail">
         <activity
             android:name=".MainActivity"

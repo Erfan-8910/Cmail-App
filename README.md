@@ -13,7 +13,7 @@
 [![Panel](docs/img/badge-panel.svg)](https://github.com/Erfan-8910/Cmail/releases/latest)
 [![UI](docs/img/badge-ui.svg)](#-under-the-glass)
 [![License](docs/img/badge-license.svg)](LICENSE)
-[![Build](https://img.shields.io/github/actions/workflow/status/Erfan-8910/Cmail-App/build.yml?style=flat-square&label=build&logo=githubactions&logoColor=white)](../../actions)
+[![Build](https://github.com/Erfan-8910/Cmail-App/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Erfan-8910/Cmail-App/actions/workflows/build.yml)
 
 > [!NOTE]
 > **1.0.8 is the first public release.** Welcome aboard.

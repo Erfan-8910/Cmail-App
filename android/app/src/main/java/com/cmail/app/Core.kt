@@ -224,7 +224,7 @@ object Notifier {
 /** “Mark read” straight from the notification. */
 class MailAction : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
-        val id = i.getStringExtra("id") ?: return
+        val id = i.getStringExtra("id")?.let { Safety.cleanId(it) } ?: return
         val nid = i.getIntExtra("nid", 0)
         NotificationManagerCompat.from(c).cancel(nid)
         val pr = goAsync()
@@ -238,9 +238,24 @@ class MailAction : BroadcastReceiver() {
     }
 }
 
+/** The few rules that keep the session and the phone safe. */
+object Safety {
+    /** The panel is always spoken to over HTTPS; nothing else is ever saved as the panel. */
+    fun isPanelUrl(u: String): Boolean = try { val x = android.net.Uri.parse(u); x.scheme == "https" && !x.host.isNullOrBlank() && x.userInfo == null } catch (_: Throwable) { false }
+    /** Links a letter may open outside the app. */
+    private val OPEN = setOf("https", "http", "mailto", "tel", "sms", "geo", "market")
+    fun isOpenable(u: String): Boolean = try { android.net.Uri.parse(u).scheme?.lowercase() in OPEN } catch (_: Throwable) { false }
+    /** An id from the panel, safe to put in a path. */
+    fun cleanId(id: String): String? = id.takeIf { it.isNotEmpty() && it.length <= 80 && it.all { ch -> ch.isLetterOrDigit() || ch == '-' || ch == '_' } }
+}
+
 object Http {
+    /** The session cookie only ever travels over HTTPS, and never follows a redirect to somewhere else. */
+    private fun guard(url: String, cookie: String?) { if (!cookie.isNullOrEmpty() && !url.startsWith("https://")) throw SecurityException("cookie over non-https") }
     fun send(method: String, url: String, cookie: String?, json: String): Int {
+        guard(url, cookie)
         val con = URL(url).openConnection() as HttpURLConnection
+        con.instanceFollowRedirects = false
         con.connectTimeout = 12000; con.readTimeout = 12000
         con.requestMethod = if (method == "PATCH") "POST" else method
         if (method == "PATCH") con.setRequestProperty("X-HTTP-Method-Override", "PATCH")
@@ -251,9 +266,10 @@ object Http {
         return try { con.outputStream.use { it.write(json.toByteArray()) }; con.responseCode } finally { con.disconnect() }
     }
     fun get(url: String, cookie: String? = null, timeout: Int = 12000): Pair<Int, String> {
+        guard(url, cookie)
         val con = URL(url).openConnection() as HttpURLConnection
         con.connectTimeout = timeout; con.readTimeout = timeout
-        con.instanceFollowRedirects = true
+        con.instanceFollowRedirects = cookie.isNullOrEmpty()
         con.setRequestProperty("Accept", "application/json")
         con.setRequestProperty("User-Agent", "CmailAndroid/${BuildConfig.VERSION_NAME}")
         if (!cookie.isNullOrEmpty()) con.setRequestProperty("Cookie", cookie)
