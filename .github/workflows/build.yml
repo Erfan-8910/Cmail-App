@@ -60,8 +60,12 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: 🤖 Android SDK
-        uses: android-actions/setup-android@v3
+      - name: 🤖 Android SDK (platform 37.1 · build-tools 37)
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-37.1" "build-tools;37.0.0" "platform-tools" > /dev/null
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
 
       - name: 🐘 Gradle cache
         uses: gradle/actions/setup-gradle@v4
