@@ -7,7 +7,6 @@ Cmail for Android is a thin, private client: it talks only to the Cmail panel yo
 | App | Panel | Supported |
 |---|---|---|
 | 1.0.8 (latest) | Cmail 3.3.0+ | ✅ |
-| Older builds | any | ❌ please update |
 
 ## Reporting a problem
 

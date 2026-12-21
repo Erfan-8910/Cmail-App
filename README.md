@@ -15,6 +15,9 @@
 [![License](docs/img/badge-license.svg)](LICENSE)
 [![Build](https://img.shields.io/github/actions/workflow/status/Erfan-8910/Cmail-App/build.yml?style=flat-square&label=build&logo=githubactions&logoColor=white)](../../actions)
 
+> [!NOTE]
+> **1.0.8 is the first public release.** Welcome aboard.
+
 **Your Cmail panel, rebuilt for your thumb.** Gmail's calm layout, Cmail's liquid glass, alerts the moment mail lands, and nobody standing between you and your own Cloudflare.
 
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-APK%201.0.8-2fbf71?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK"></a>
@@ -179,9 +182,9 @@ Your panel is below 3.3.0. Update it from the [Cmail releases](https://github.co
 </details>
 
 <details>
-<summary><b>Can I install it over an older build?</b></summary>
+<summary><b>How will updates work?</b></summary>
 
-Yes. Every release is signed with the same key, so it updates in place and keeps your sign-in and settings.
+1.0.8 is the first release. Every future version will be signed with the same key, so it installs right over this one and keeps your sign-in and settings.
 </details>
 
 ## 📜 License

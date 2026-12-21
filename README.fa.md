@@ -15,6 +15,9 @@
 [![License](docs/img/badge-license.svg)](LICENSE)
 [![Build](https://img.shields.io/github/actions/workflow/status/Erfan-8910/Cmail-App/build.yml?style=flat-square&label=build&logo=githubactions&logoColor=white)](../../actions)
 
+> [!NOTE]
+> **۱.۰.۸ اولین نسخه‌ی عمومی است.** خوش آمدی.
+
 **پنل Cmail خودت، از نو برای انگشت‌هایت.** چیدمان آرام Gmail، شیشه‌ی مایع Cmail، اعلانی که همان لحظه‌ی رسیدن نامه می‌آید، و هیچ‌کس بین تو و Cloudflare خودت.
 
 <a href="../../releases/latest"><img src="https://img.shields.io/badge/Download-APK%201.0.8-2fbf71?style=for-the-badge&logo=android&logoColor=white" alt="دانلود APK"></a>
@@ -194,9 +197,9 @@ cd android && ./gradlew assembleRelease
 </details>
 
 <details>
-<summary><b>می‌شود روی نسخه‌ی قبلی نصبش کرد؟</b></summary>
+<summary><b>به‌روزرسانی‌ها چطور خواهد بود؟</b></summary>
 
-بله. همه‌ی نسخه‌ها با یک کلید امضا شده‌اند، پس روی همان نصب می‌شود و ورود و تنظیماتت می‌ماند.
+۱.۰.۸ اولین نسخه است. همه‌ی نسخه‌های بعدی با همین کلید امضا می‌شوند، پس مستقیم روی همین نصب می‌شوند و ورود و تنظیماتت می‌ماند.
 </details>
 
 ## 📜 مجوز

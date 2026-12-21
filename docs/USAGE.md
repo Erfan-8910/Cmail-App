@@ -49,7 +49,7 @@ You need two things:
 2. When the download finishes, open it. Android may say it can't install apps from this source: tap **Settings**, allow it for your browser or file manager, then go back.
 3. Tap **Install**. If Play Protect asks, choose **Install anyway**. The app isn't on Play Store, so Android doesn't recognise it yet.
 
-**Updating?** Install the new APK over the old one. Every release is signed with the same key, so your sign-in, settings and cache stay put.
+**Future updates:** 1.0.8 is the first release. Later versions are signed with the same key, so you'll install them right over this one and keep your sign-in, settings and cache.
 
 **Want to check the file?** Every release has a `.sha256` next to the APK. Compare it with `sha256sum Cmail_1.0.8.apk` on a computer.
 
