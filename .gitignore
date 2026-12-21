@@ -1,0 +1,12 @@
+node_modules/
+shell/dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/shell/
+*.jks
+*.keystore
+.idea/
+*.iml
+.DS_Store

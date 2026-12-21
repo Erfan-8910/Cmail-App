@@ -1,0 +1,128 @@
+name: ✦ Build Cmail Android
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+    paths-ignore: [ '**.md', 'docs/**' ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish a GitHub release with this build'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: 🌿 Glass shell → 📦 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🏷️ Read version
+        id: v
+        run: |
+          VER=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
+          CODE=$(grep -oP 'versionCode = \K[0-9]+' android/app/build.gradle.kts)
+          echo "ver=$VER"   >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "### ✉️ Cmail for Android — v$VER" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 🟢 Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: shell/package-lock.json
+
+      - name: 🎨 Build the glass shell (React + Vite)
+        working-directory: shell
+        run: |
+          npm ci --no-audit --no-fund
+          npx vite build
+          du -sh ../android/app/src/main/assets/shell | sed 's/^/Shell size: /'
+
+      - name: ☕ JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: 🤖 Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: 🐘 Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 🔑 Signing key
+        if: env.HAS_KEY == 'true'
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/cmail.jks"
+
+      - name: 🛠️ Build release APK
+        working-directory: android
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -f "$RUNNER_TEMP/cmail.jks" ]; then
+            ./gradlew --no-daemon assembleRelease \
+              -Pandroid.injected.signing.store.file="$RUNNER_TEMP/cmail.jks" \
+              -Pandroid.injected.signing.store.password="$KS_PASS" \
+              -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+              -Pandroid.injected.signing.key.password="$KEY_PASS"
+          else
+            echo "::warning title=Unsigned build::No signing secrets — building a debug-signed APK instead."
+            ./gradlew --no-daemon assembleDebug
+          fi
+
+      - name: 📦 Collect APK + checksum
+        id: out
+        run: |
+          mkdir -p out
+          f=$(ls android/app/build/outputs/apk/*/*.apk | head -n1)
+          name="Cmail_${{ steps.v.outputs.ver }}.apk"
+          cp "$f" "out/$name"
+          (cd out && sha256sum "$name" > "$name.sha256")
+          SIZE=$(du -h "out/$name" | cut -f1)
+          SHA=$(cut -d' ' -f1 "out/$name.sha256")
+          {
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| 📦 **File** | \`$name\` |"
+            echo "| 🏷️ **Version** | ${{ steps.v.outputs.ver }} (code ${{ steps.v.outputs.code }}) |"
+            echo "| 📏 **Size** | $SIZE |"
+            echo "| 🔐 **Signed** | ${{ env.HAS_KEY == 'true' && '✅ release key' || '⚠️ debug key' }} |"
+            echo "| 🧬 **SHA-256** | \`$SHA\` |"
+            echo "| 🌿 **Commit** | \`${GITHUB_SHA::7}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: ⬆️ Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cmail-${{ steps.v.outputs.ver }}
+          path: out/*
+          retention-days: 30
+
+      - name: 🚀 Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', steps.v.outputs.ver) }}
+          name: ✉️ Cmail for Android ${{ steps.v.outputs.ver }}
+          body_path: docs/RELEASE.md
+          files: out/*

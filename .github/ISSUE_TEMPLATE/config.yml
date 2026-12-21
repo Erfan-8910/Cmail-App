@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 User guide
+    url: https://github.com/Erfan-8910/Cmail-App/blob/main/docs/USAGE.md
+    about: Most questions about alerts, lock and connecting are answered here.
+  - name: 🌐 Problems with the panel itself
+    url: https://github.com/Erfan-8910/Cmail/issues
+    about: Deploying, domains, Cloudflare and the web panel live in the Cmail repository.

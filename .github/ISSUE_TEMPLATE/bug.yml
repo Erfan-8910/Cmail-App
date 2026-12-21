@@ -1,0 +1,32 @@
+name: 🐞 Something's broken
+description: The app does something it shouldn't, or doesn't do something it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: "1. Open …\n2. Tap …\n3. …"
+  - type: input
+    id: app
+    attributes: { label: App version, placeholder: "1.0.8" }
+    validations: { required: true }
+  - type: input
+    id: panel
+    attributes: { label: Cmail panel version, placeholder: "3.3.3" }
+    validations: { required: true }
+  - type: input
+    id: phone
+    attributes: { label: Phone and Android version, placeholder: "Xiaomi Redmi Note 12, Android 14" }
+    validations: { required: true }
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots or a recording
+      description: Drag them here. Hide any addresses or mail you don't want public.
