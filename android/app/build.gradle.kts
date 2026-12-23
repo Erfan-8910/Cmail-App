@@ -7,7 +7,7 @@ android {
         applicationId = "com.cmail.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 174
+        versionCode = 175
         versionName = "1.0.8"
     }
     buildTypes {

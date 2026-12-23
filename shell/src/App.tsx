@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import lTile from './img/l_tile.webp'
 import lC from './img/l_c.webp'
-import lEnv from './img/l_env.webp'
 import {
   Notification03Icon, Link01Icon, CheckmarkCircle02Icon, Cancel01Icon, CloudIcon, Rocket01Icon, ArrowLeft01Icon,
   BookOpen01Icon, Alert02Icon, InboxIcon, LinkSquare02Icon, Shield01Icon, Globe02Icon, ServerStack01Icon, UserIcon,
@@ -83,7 +82,7 @@ function Splash({ onLeave, onGone, quick }: { onLeave: () => void; onGone: () =>
               <img src={lTile} alt="" className="s3-tile" draggable={false} />
               <img src={lC} alt="" className="s3-c-back" draggable={false} />
               <img src={lC} alt="" className="s3-c" draggable={false} />
-              <div className="s3-env"><img src={lEnv} alt="" draggable={false} /></div>
+              <div className="s3-env"><Envelope /></div>
               <span className="s3-flash" />
               <span className="s3-sheen"><i /></span>
               <span className="s5-spec" />
@@ -92,10 +91,47 @@ function Splash({ onLeave, onGone, quick }: { onLeave: () => void; onGone: () =>
         </div>
         </div>
         <h1 className="s2-word mt-7 flex text-[36px] font-black tracking-[-0.02em]">{'Cmail'.split('').map((c, i) => <span key={i} style={{ ["--d" as any]: `${(quick ? 1000 : 2380) + i * 75}ms` }}>{c}</span>)}</h1>
-        <p className="s2-tag mt-1 text-[12.5px] font-semibold tracking-[.2em] uppercase" dir="auto">{T('ایمیل تو، قلمرو تو', 'Your mail, your realm')}</p>
+        <p className="s2-tag mt-1 text-[12.5px] font-semibold tracking-[.2em] uppercase" dir="auto">Your mail, your realm</p>
         <div className="s2-bar mt-7"><i /></div>
       </div>
     </div>
+  )
+}
+
+/** The letter in the logo, drawn as real paper: soft body, side folds, a flap that closes as it lands, fine grain. */
+function Envelope() {
+  return (
+    <span className="env3">
+      <svg viewBox="0 0 300 222" className="env3-body" aria-hidden>
+        <defs>
+          <linearGradient id="evB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" /><stop offset=".55" stopColor="#f3f3ef" /><stop offset="1" stopColor="#dcddd7" /></linearGradient>
+          <radialGradient id="evH" cx=".28" cy=".18" r=".8"><stop offset="0" stopColor="#fff" stopOpacity=".95" /><stop offset=".6" stopColor="#fff" stopOpacity="0" /></radialGradient>
+          <linearGradient id="evE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#b9bbb4" /></linearGradient>
+          <filter id="evG" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" /><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .05 0" /><feComposite in2="SourceGraphic" operator="in" /></filter>
+          <clipPath id="evC"><rect x="8" y="10" width="284" height="204" rx="40" /></clipPath>
+        </defs>
+        <rect x="8" y="12" width="284" height="204" rx="40" fill="url(#evE)" />
+        <rect x="8" y="10" width="284" height="200" rx="40" fill="url(#evB)" />
+        <g clipPath="url(#evC)">
+          <path d="M8 214 L136 122 Q150 112 164 122 L292 214" fill="none" stroke="#000" strokeOpacity=".07" strokeWidth="3" />
+          <path d="M8 211 L136 119 Q150 109 164 119 L292 211" fill="none" stroke="#fff" strokeOpacity=".9" strokeWidth="1.5" />
+          <rect x="8" y="10" width="284" height="200" fill="url(#evH)" />
+          <rect x="8" y="10" width="284" height="200" filter="url(#evG)" />
+        </g>
+        <rect x="9" y="11" width="282" height="198" rx="39" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="1.5" />
+      </svg>
+      <span className="env3-flap">
+        <svg viewBox="0 0 300 222" aria-hidden>
+          <defs>
+            <linearGradient id="evF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fdfdfb" /><stop offset="1" stopColor="#eeefea" /></linearGradient>
+            <filter id="evS" x="-20%" y="-20%" width="140%" height="160%"><feGaussianBlur stdDeviation="5" /></filter>
+          </defs>
+          <path d="M30 26 L138 120 Q150 130 162 120 L270 26" fill="#000" fillOpacity=".16" filter="url(#evS)" transform="translate(0 7)" />
+          <path d="M22 14 Q20 12 40 12 L260 12 Q280 12 278 14 L162 116 Q150 126 138 116 Z" fill="url(#evF)" />
+          <path d="M26 16 L138 114 Q150 124 162 114 L274 16" fill="none" stroke="#fff" strokeOpacity=".95" strokeWidth="1.6" />
+        </svg>
+      </span>
+    </span>
   )
 }
 

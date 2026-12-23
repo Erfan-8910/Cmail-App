@@ -41,3 +41,5 @@ This is the first public version of Cmail for Android. There were no earlier rel
 - A disclaimer in About and the README: install only from this repository.
 - The opening animation, same design, now with real weight: a camera dolly, a true touchdown with dust and shadow, motion blur, an arcing envelope, and a lock-in shockwave with sparks.
 - A refreshed repository banner with the current logo.
+- The envelope in the opening is now drawn as real paper, with a flap that seals as it lands; the line under the name stays in English in every language.
+- A polished Simplified Chinese translation and Chinese screenshots in the Chinese README.

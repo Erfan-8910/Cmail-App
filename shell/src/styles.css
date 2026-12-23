@@ -830,7 +830,7 @@ textarea.autogrow { overflow-y: hidden; resize: none; }
 .g-row:not(.is-unread) .avatar { filter: saturate(.85); }
 
 /* v1.6.1: Vazirmatn's ss01 turns 0–9 into Persian digits — right in Persian, wrong in English (clocks, counts, sizes) */
-html[lang=en] .work, html[lang=en] .work * { font-feature-settings: normal; }
+html[lang=en] .work, html[lang=en] .work *, html[lang=zh-CN] .work, html[lang=zh-CN] .work * { font-feature-settings: normal; }
 
 /* ═══ lite: weak phones keep every screen, lose only the expensive light ═══ */
 .lite-card { background: var(--gcard, rgba(255,255,255,.85)); border: 1px solid color-mix(in srgb, currentColor 10%, transparent); box-shadow: 0 14px 34px -18px rgba(0,0,0,.45); }
@@ -1083,8 +1083,8 @@ html[lang=en] .work, html[lang=en] .work * { font-feature-settings: normal; }
 /* the envelope: flies a real arc, dips into place, settles */
 .s3-env { animation: s5Env 1.25s linear 1.25s both !important; }
 @keyframes s5Env {
-  0% { opacity: 0; transform: translate3d(150px,-170px,calc(var(--z) + 300px)) rotateZ(-30deg) rotateX(46deg) rotateY(-20deg) scale(1.55); filter: blur(7px); animation-timing-function: cubic-bezier(.25,.1,.45,1) }
-  32% { opacity: 1; transform: translate3d(74px,-104px,calc(var(--z) + 170px)) rotateZ(-17deg) rotateX(26deg) rotateY(-10deg) scale(1.3); filter: blur(2px); animation-timing-function: cubic-bezier(.3,.4,.3,1) }
+  0% { opacity: 0; transform: translate3d(150px,-170px,calc(var(--z) + 300px)) rotateZ(-30deg) rotateX(46deg) rotateY(-20deg) scale(1.55); filter: blur(3px); animation-timing-function: cubic-bezier(.25,.1,.45,1) }
+  32% { opacity: 1; transform: translate3d(74px,-104px,calc(var(--z) + 170px)) rotateZ(-17deg) rotateX(26deg) rotateY(-10deg) scale(1.3); filter: blur(.6px); animation-timing-function: cubic-bezier(.3,.4,.3,1) }
   70% { transform: translate3d(-3px,3px,calc(var(--z) + 2px)) rotateZ(2.2deg) rotateX(-3deg) scale(.982); filter: blur(0); animation-timing-function: cubic-bezier(.35,0,.25,1) }
   86% { transform: translate3d(1px,-1px,var(--z)) rotateZ(-.7deg) scale(1.004) }
   100% { opacity: 1; transform: translateZ(var(--z)); filter: blur(0) }
@@ -1134,3 +1134,11 @@ html[lang=en] .work, html[lang=en] .work * { font-feature-settings: normal; }
 [data-lite] .s5-rays, [data-lite] .s5-dust, [data-lite] .s5-sparks, [data-lite] .s5-spec, [data-lite] .s5-shock.k2 { display: none; }
 [data-lite] .s3-tile, [data-lite] .s3-c, [data-lite] .s3-env { filter: none !important; }
 @media (prefers-reduced-motion: reduce) { .s5-cam, .s5-rays { animation: none !important; } }
+/* the envelope as paper: body + a flap that is open in flight and seals as it lands */
+.s3-env { filter: none !important; }
+.env3 { position: relative; display: block; width: 100%; aspect-ratio: 300 / 222; filter: drop-shadow(-2px 5px 4px rgba(0,0,0,.35)) drop-shadow(0 1px 1px rgba(0,0,0,.25)); }
+.env3 svg { display: block; width: 100%; height: 100%; }
+.env3-flap { position: absolute; inset: 0; transform-origin: 50% 5.4%; animation: envFlap 1.25s cubic-bezier(.3,.2,.2,1) 1.25s both; }
+@keyframes envFlap { 0% { transform: scaleY(-.85); filter: brightness(.9) } 55% { transform: scaleY(-.6); filter: brightness(.92) } 74% { transform: scaleY(.15) } 86% { transform: scaleY(1.04); filter: brightness(1) } 100% { transform: scaleY(1) } }
+.splash2.is-quick .env3-flap { animation-duration: .8s; animation-delay: .42s; }
+[data-lite] .env3 { filter: drop-shadow(-2px 5px 4px rgba(0,0,0,.35)); }

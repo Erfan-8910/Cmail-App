@@ -43,7 +43,7 @@
 
 | **夜间** | **日间** | **阅读信件** | **音乐** |
 |---|---|---|---|
-| <img src="docs/img/en/inbox-dark.png" width="200" alt="夜间的收件箱"> | <img src="docs/img/en/inbox-light.png" width="200" alt="日间的收件箱"> | <img src="docs/img/en/reader.png" width="200" alt="阅读一封信"> | <img src="docs/img/en/player.png" width="200" alt="音乐播放器"> |
+| <img src="docs/img/zh/inbox-dark.png" width="200" alt="夜间的收件箱"> | <img src="docs/img/zh/inbox-light.png" width="200" alt="日间的收件箱"> | <img src="docs/img/zh/reader.png" width="200" alt="阅读一封信"> | <img src="docs/img/zh/player.png" width="200" alt="音乐播放器"> |
 
 </div>
 
