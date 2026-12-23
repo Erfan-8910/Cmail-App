@@ -57,18 +57,25 @@ function Splash({ onLeave, onGone, quick }: { onLeave: () => void; onGone: () =>
   const night = document.documentElement.dataset.theme !== 'light'
   useEffect(() => {
     const lite = document.documentElement.dataset.lite === '1'
-    const stay = quick ? 1600 : lite ? 1800 : 3400
-    const t1 = setTimeout(() => native.haptic('tick'), quick ? 900 : 1900)
+    const stay = quick ? 1700 : lite ? 1900 : 3800
+    const t0 = setTimeout(() => native.haptic('tick'), quick ? 520 : 1000)
+    const t1 = setTimeout(() => native.haptic('ok'), quick ? 1000 : 2250)
     const t2 = setTimeout(() => { onLeave(); setOut(true) }, stay)
     const t3 = setTimeout(onGone, stay + 520)
-    return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
+    return () => { clearTimeout(t0); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3) }
   }, [])
   return (
     <div className={`splash2 fixed inset-0 z-[100] overflow-hidden ${night ? 'is-night' : 'is-day'} ${out ? 'is-out' : ''} ${quick ? 'is-quick' : ''}`} dir="ltr">
       <div className="s2-bg absolute inset-0" />
+      <div className="s5-rays" />
       <div className="s2-glow" />
       <div className="s2-stage absolute inset-0 flex flex-col items-center justify-center">
+        <div className="s5-cam">
         <div className="s3-scene">
+          <span className="s5-floor" />
+          <span className="s5-dust">{Array.from({ length: 14 }, (_, k) => <i key={k} style={{ ['--a' as any]: `${k * (360 / 14) + (k % 2 ? 9 : -6)}deg`, ['--d' as any]: `${70 + (k * 37) % 55}px`, ['--s' as any]: `${2 + (k % 3)}px` }} />)}</span>
+          <span className="s5-shock" /><span className="s5-shock k2" />
+          <span className="s5-sparks">{Array.from({ length: 18 }, (_, k) => <i key={k} style={{ ['--a' as any]: `${k * 20}deg`, ['--d' as any]: `${110 + (k * 53) % 70}px`, ['--t' as any]: `${(k % 4) * 40}ms` }} />)}</span>
           <span className="s2-ring" /><span className="s2-ring r2" />
           <div className="s3-rig">
             <div className="s3-obj">
@@ -79,10 +86,12 @@ function Splash({ onLeave, onGone, quick }: { onLeave: () => void; onGone: () =>
               <div className="s3-env"><img src={lEnv} alt="" draggable={false} /></div>
               <span className="s3-flash" />
               <span className="s3-sheen"><i /></span>
+              <span className="s5-spec" />
             </div>
           </div>
         </div>
-        <h1 className="s2-word mt-7 flex text-[36px] font-black tracking-[-0.02em]">{'Cmail'.split('').map((c, i) => <span key={i} style={{ animationDelay: `${(quick ? 800 : 2050) + i * 70}ms` }}>{c}</span>)}</h1>
+        </div>
+        <h1 className="s2-word mt-7 flex text-[36px] font-black tracking-[-0.02em]">{'Cmail'.split('').map((c, i) => <span key={i} style={{ ["--d" as any]: `${(quick ? 1000 : 2380) + i * 75}ms` }}>{c}</span>)}</h1>
         <p className="s2-tag mt-1 text-[12.5px] font-semibold tracking-[.2em] uppercase" dir="auto">{T('ایمیل تو، قلمرو تو', 'Your mail, your realm')}</p>
         <div className="s2-bar mt-7"><i /></div>
       </div>
@@ -118,21 +127,21 @@ function Loader() {
 
 // ─────────────────────────────── language ───────────────────────────────
 function Language({ done }: { done: () => void }) {
-  const pick = (l: 'fa' | 'en', el: Element) => {
-    turn(el, () => { native.set('lang', l); setLang(l); done() }, 'center', l === 'fa' ? BLUE : VIOLET)
+  const pick = (l: 'fa' | 'en' | 'zh', el: Element) => {
+    turn(el, () => { native.set('lang', l); setLang(l); done() }, 'center', l === 'fa' ? BLUE : l === 'zh' ? GREEN : VIOLET)
   }
   return (
     <div className="safe-top safe-bottom flex h-full flex-col items-center justify-center gap-8 px-6">
       <div className="rise"><Mark size={84} /></div>
       <div className="rise d1 text-center">
         <h2 className="text-2xl font-black">زبان را انتخاب کن</h2>
-        <p className="mt-1 text-base font-bold opacity-70" dir="ltr">Choose your language</p>
+        <p className="mt-1 text-base font-bold opacity-70" dir="ltr">Choose your language · 选择语言</p>
       </div>
       <div className="flex w-full max-w-sm flex-col gap-4">
-        {([['fa', 'فارسی', 'راست‌به‌چپ، اعداد فارسی', 'rtl'], ['en', 'English', 'Left to right', 'ltr']] as const).map(([l, name, sub, dir], k) => (
+        {([['fa', 'فارسی', 'راست‌به‌چپ، اعداد فارسی', 'rtl'], ['en', 'English', 'Left to right', 'ltr'], ['zh', '简体中文', '从左到右 · 简体', 'ltr']] as const).map(([l, name, sub, dir], k) => (
           <button key={l} className={`rise d${k + 2} text-start`} onClick={(e) => pick(l, e.currentTarget)}>
             <div className="lang-card lite-card flex items-center gap-4 rounded-[30px] p-5">
-              <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2fbf71] to-[#127a46] text-2xl font-black text-white shadow-[0_10px_30px_rgba(47,191,113,.45)]">{l === 'fa' ? 'ف' : 'A'}</span>
+              <span className="flex size-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#2fbf71] to-[#127a46] text-2xl font-black text-white shadow-[0_10px_30px_rgba(47,191,113,.45)]">{l === 'fa' ? 'ف' : l === 'zh' ? '中' : 'A'}</span>
               <span className="flex flex-1 flex-col" dir={dir}>
                 <span className="text-xl font-black">{name}</span>
                 <span className="text-xs text-[var(--muted-foreground)]">{sub}</span>
@@ -199,8 +208,8 @@ function panelOk(v?: string): boolean {
   return true
 }
 const oldText = (v?: string) => v
-  ? T(`این پنل نسخه ${num(v)} است. اپ Cmail فقط با پنل ${num(MIN_PANEL)} یا جدیدتر کار می‌کند؛ اول پنلت را به‌روز کن.`, `This panel runs v${v}. The Cmail app works with panel ${MIN_PANEL} or newer, so update your panel first.`)
-  : T(`نسخه این پنل مشخص نیست. اپ Cmail به پنل ${num(MIN_PANEL)} یا جدیدتر نیاز دارد.`, `This panel does not report a version. The Cmail app needs panel ${MIN_PANEL} or newer.`)
+  ? T(`این پنل نسخه ${num(v)} است. اپ Cmail فقط با پنل ${num(MIN_PANEL)} یا جدیدتر کار می‌کند؛ اول پنلت را به‌روز کن.`, `This panel runs v${v}. The Cmail app works with panel ${MIN_PANEL} or newer, so update your panel first.`, `此面板版本为 v${v}。Cmail 应用仅支持 ${MIN_PANEL} 或更高版本的面板，请先更新面板。`)
+  : T(`نسخه این پنل مشخص نیست. اپ Cmail به پنل ${num(MIN_PANEL)} یا جدیدتر نیاز دارد.`, `This panel does not report a version. The Cmail app needs panel ${MIN_PANEL} or newer.`, `此面板未提供版本号。Cmail 应用需要 ${MIN_PANEL} 或更高版本的面板。`)
 
 // ─────────────────────────────── connect ───────────────────────────────
 function Connect({ state, openGuide }: { state: AppState; openGuide: (el: Element) => void }) {

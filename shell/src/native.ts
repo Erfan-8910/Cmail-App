@@ -7,7 +7,7 @@ export type AppState = {
   theme: 'dark' | 'light' | 'system'
   /** the phone's own night mode, from Android's uiMode (WebView's prefers-color-scheme follows the app theme instead) */
   sysDark?: boolean
-  lang: '' | 'fa' | 'en'
+  lang: '' | 'fa' | 'en' | 'zh'
   introDone: boolean
   version: string
   batteryOk?: boolean

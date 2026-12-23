@@ -11,7 +11,7 @@ import { err } from '../err'
 import { native } from '../native'
 import { useStore, useDebounced } from '../store'
 import { prefs } from '../prefs'
-import { Avatar, SenderAvatar, Btn, Confirm, Icon, Sheet, Tag, copyText, num, size as fmtBytes, toast, lang } from '../ui'
+import { Avatar, SenderAvatar, Btn, Confirm, Icon, Sheet, Tag, copyText, num, size as fmtBytes, toast, lang, T } from '../ui'
 import { FOLDER_COLORS, MenuItem, when, patchMailRow } from './MailPage'
 import { letterDoc, printLetter } from './print'
 import { Lightbox, VideoViewer, player } from './Player'
@@ -108,13 +108,17 @@ export function Reader({ id, ids, close, open }: { id: string; ids: string[]; cl
     if (!S.sendReady) { toast(t('sendLockedToast')); return }
     S.compose({ from: e.address_id, subject: `Fwd: ${e.subject || ''}`, body: `\n\n---------- Forwarded ----------\n${t('detailsFrom')}: ${e.from_name || ''} <${e.from_addr}>\n${t('detailsTo')}: ${e.to_addr}\n${t('subject')}: ${e.subject || ''}\n\n` + (e.text_body || e.preview || ''), reply: true })
   }
-  const del = () => {
-    if (!e) return
-    let undone = false
-    const tm = setTimeout(() => { if (!undone) api.del('/api/emails/' + e.id).then(() => { S.reloadAddresses(); S.bump() }).catch((x) => toast(err(x))) }, 6000)
-    toast(t('deletedN'), { action: { label: t('undo'), onAction: () => { undone = true; clearTimeout(tm); open(e.id) } } } as any)
-    navigator.vibrate?.([10, 40, 10])
-    close()
+  // the mail stays on screen (busy) until the panel confirms the delete; only then it closes and says so
+  const [busy, setBusy] = useState(false)
+  const del = async () => {
+    if (!e || busy) return
+    setBusy(true)
+    try {
+      await api.del('/api/emails/' + e.id)
+      navigator.vibrate?.([10, 40, 10])
+      window.dispatchEvent(new CustomEvent('cmail:row', { detail: { id: e.id, patch: { __gone: true } } }))
+      toast(t('deletedN')); S.reloadAddresses(); S.bump(); close()
+    } catch (x) { toast(err(x)) } finally { setBusy(false) }
   }
   const audios = atts.filter((a) => a.available !== 0 && /^audio\//i.test(a.content_type))
   const images = atts.filter((a) => a.available !== 0 && IMG.test(a.content_type))
@@ -133,15 +137,16 @@ export function Reader({ id, ids, close, open }: { id: string; ids: string[]; cl
   const [titleOn, setTitleOn] = useState(false)
   const titleRef = useRef(false)
   useEffect(() => { if (!e || !scroller.current) return; gsap.fromTo(scroller.current.querySelectorAll('[data-rd]'), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.38, stagger: 0.05, ease: 'power3.out', clearProps: 'transform,opacity' }) }, [e?.id])
-  const loc = lang() === 'fa' ? 'fa-IR' : 'en-GB'
+  const loc = lang() === 'fa' ? 'fa-IR' : lang() === 'zh' ? 'zh-CN' : 'en-GB'
   return (
     <div ref={root} className="g-page fixed inset-0 z-30 flex flex-col">
+      {busy && <div className="wait-bar" aria-hidden />}
       <div className="safe-top g-appbar flex shrink-0 items-center gap-0.5 px-1.5 pb-1">
         <button className="g-icon" title={t('backToInbox')} onClick={close}><Icon i={ArrowLeft01Icon} className={`size-[22px] ${lang() === 'fa' ? 'rotate-180' : ''}`} /></button>
         <div className="min-w-0 flex-1 px-1"><div className={`rd-bar-title truncate text-[16px] font-medium ${titleOn ? 'is-on' : ''}`} dir="auto">{e?.subject || ''}</div></div>
         {e && S.can('archive') && <button className="g-icon" title={t('archiveFolder')} onClick={() => setMoveOpen(true)}><Icon i={ArchiveIcon} className="size-[21px]" /></button>}
         {e && S.can('delete') && <button className="g-icon" title={t('delete')} onClick={() => setAsk(true)}><Icon i={Delete02Icon} className="size-[21px]" /></button>}
-        {e && <button className="g-icon" title={t('markUnread')} onClick={() => { native.haptic('tick'); patchMailRow(e.id, { is_read: 0 }); toast(t('markUnread')); close(); api.patch('/api/emails/' + e.id, { is_read: false }).then(() => { S.bump(); S.reloadAddresses() }).catch((x) => { patchMailRow(e.id, { is_read: 1 }); toast(err(x)) }) }}><Icon i={Mail01Icon} className="size-[21px]" /></button>}
+        {e && <button className="g-icon" title={t('markUnread')} onClick={() => { native.haptic('tick'); setBusy(true); api.patch('/api/emails/' + e.id, { is_read: false }).then(() => { patchMailRow(e.id, { is_read: 0 }); toast(t('markUnread')); close(); S.bump(); S.reloadAddresses() }).catch((x) => toast(err(x))).finally(() => setBusy(false)) }}><Icon i={Mail01Icon} className="size-[21px]" /></button>}
         <button className="g-icon" title="⋮" onClick={() => setMore(true)}><Icon i={MoreVerticalIcon} className="size-[21px]" /></button>
       </div>
       <div ref={scroller} onScroll={(ev) => { const on = (ev.currentTarget as HTMLDivElement).scrollTop > 70; if (on !== titleRef.current) { titleRef.current = on; setTitleOn(on) } }} className="scroll flex-1 overflow-y-auto pb-28" style={{ overflowAnchor: 'none' }}>
@@ -151,7 +156,7 @@ export function Reader({ id, ids, close, open }: { id: string; ids: string[]; cl
           <>
             <div data-rd className="flex items-start gap-2 px-5 pt-2">
               <h1 className="min-w-0 flex-1 text-[23px] leading-[1.45] font-semibold text-[var(--on)]" dir="auto">{e.subject || '(no subject)'}</h1>
-              {S.can('star') && <button className="g-icon -mt-1" onClick={() => { const on = !e.starred; setE({ ...e, starred: on ? 1 : 0 }); native.haptic('tick'); api.patch('/api/emails/' + e.id, { starred: on }).then(() => S.bump()).catch(() => setE(e)) }}>
+              {S.can('star') && <button className="g-icon -mt-1" onClick={() => { const on = !e.starred; native.haptic('tick'); setBusy(true); api.patch('/api/emails/' + e.id, { starred: on }).then(() => { setE({ ...e, starred: on ? 1 : 0 }); S.bump() }).catch((x) => toast(err(x))).finally(() => setBusy(false)) }}>
                 <Icon i={StarIcon} className={`size-[22px] transition-transform ${e.starred ? 'scale-110 fill-[#f5b400] text-[#f5b400]' : 'text-[var(--muted)]'}`} /></button>}
             </div>
             <div data-rd className="flex flex-wrap gap-1.5 px-5 pt-2 pb-3">
@@ -181,10 +186,10 @@ export function Reader({ id, ids, close, open }: { id: string; ids: string[]; cl
             </div>
             <div data-rd className="scroll flex gap-2 overflow-x-auto px-4 pt-3">
               {S.can('compose') && <button className="rd-act is-main" onClick={reply}>{!S.sendReady ? <Icon i={LockIcon} className="size-4" /> : <Icon i={MailReply01Icon} className="size-[18px]" />}{t('reply')}</button>}
-              {S.can('compose') && <button className="rd-act" onClick={forward}><Icon i={Forward01Icon} className="size-[18px]" />{lang() === 'fa' ? 'هدایت' : 'Forward'}</button>}
+              {S.can('compose') && <button className="rd-act" onClick={forward}><Icon i={Forward01Icon} className="size-[18px]" />{T('هدایت', 'Forward')}</button>}
               <button className="rd-act" onClick={() => printLetter(e.id)}><Icon i={PrinterIcon} className="size-[18px]" />PDF</button>
               <button className="rd-act" onClick={() => { setNoteOpen(true); setTimeout(() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' }), 80) }}><Icon i={StickyNote01Icon} className="size-[18px]" />{t('noteTitle')}</button>
-              <button className="rd-act" onClick={() => copyText(e.from_addr, t('copied'))}><Icon i={Copy01Icon} className="size-[18px]" />{lang() === 'fa' ? 'کپی آدرس' : 'Copy'}</button>
+              <button className="rd-act" onClick={() => copyText(e.from_addr, t('copied'))}><Icon i={Copy01Icon} className="size-[18px]" />{T('کپی آدرس', 'Copy')}</button>
             </div>
             {e.html_body && (
               <div className="flex justify-end gap-1.5 px-4 pt-3">
@@ -243,7 +248,7 @@ export function Reader({ id, ids, close, open }: { id: string; ids: string[]; cl
             {S.can('compose') && (
               <div className="flex gap-3 px-4 pt-6">
                 <button className="send-btn flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-[14.5px] font-bold" onClick={reply}>{!S.sendReady && <Icon i={LockIcon} className="size-4" />}<Icon i={MailReply01Icon} className="size-5" />{t('reply')}</button>
-                <button className="g-outline flex-1" onClick={forward}><Icon i={Forward01Icon} className="size-5" />{lang() === 'fa' ? 'هدایت' : 'Forward'}</button>
+                <button className="g-outline flex-1" onClick={forward}><Icon i={Forward01Icon} className="size-5" />{T('هدایت', 'Forward')}</button>
               </div>
             )}
             <div className="flex justify-between gap-3 px-4 pt-5 pb-2">
@@ -256,7 +261,7 @@ export function Reader({ id, ids, close, open }: { id: string; ids: string[]; cl
 
       <Sheet open={more} onClose={() => setMore(false)}>
         {e && <div className="flex flex-col gap-0.5">
-          {S.can('compose') && <MenuItem icon={Forward01Icon} label={lang() === 'fa' ? 'هدایت' : 'Forward'} onClick={() => { setMore(false); forward() }} />}
+          {S.can('compose') && <MenuItem icon={Forward01Icon} label={T('هدایت', 'Forward')} onClick={() => { setMore(false); forward() }} />}
           <MenuItem icon={PrinterIcon} label={t('printBtn')} onClick={() => { setMore(false); printLetter(e.id) }} />
           <MenuItem icon={StickyNote01Icon} label={t('noteTitle')} onClick={() => { setMore(false); setNoteOpen(true); setTimeout(() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' }), 80) }} />
           <MenuItem icon={Copy01Icon} label={t('copyAddress')} onClick={() => { setMore(false); copyText(e.from_addr, t('copied')) }} />
@@ -277,11 +282,11 @@ export function Reader({ id, ids, close, open }: { id: string; ids: string[]; cl
           try {
             let f = folders.find((x) => x.name === t('archiveFolder'))
             if (!f) { const r = await api.post('/api/mail-folders', { address_id: e!.address_id, name: t('archiveFolder') }); f = r.folder; S.reloadFolders() }
-            await api.patch('/api/emails/' + id, { folder_id: f!.id }); toast(t('archivedToast')); S.bump(); close()
-          } catch (x) { toast(err(x)) }
+            setBusy(true); await api.patch('/api/emails/' + id, { folder_id: f!.id }); toast(t('archivedToast')); S.bump(); close()
+          } catch (x) { toast(err(x)) } finally { setBusy(false) }
         }} />
         {folders.filter((f) => f.name !== t('archiveFolder')).map((f) => <MenuItem key={f.id} dot={FOLDER_COLORS[f.color || 'amber']} label={f.name} onClick={() => { setMoveOpen(false); api.patch('/api/emails/' + id, { folder_id: f.id }).then(() => { toast(t('saved')); S.bump(); S.reloadFolders() }).catch((x) => toast(err(x))) }} />)}
-        {e?.folder_id && <MenuItem icon={Mail01Icon} label={t('folderRemove')} onClick={() => { setMoveOpen(false); api.patch('/api/emails/' + id, { folder_id: null }).then(() => { toast(t('saved')); S.bump() }) }} />}
+        {e?.folder_id && <MenuItem icon={Mail01Icon} label={t('folderRemove')} onClick={() => { setMoveOpen(false); api.patch('/api/emails/' + id, { folder_id: null }).then(() => { toast(t('saved')); S.bump() }).catch((x) => toast(err(x))) }} />}
       </Sheet>
       <Sheet open={!!textView} onClose={() => setTextView(null)} title={textView?.name}>
         <pre className="max-h-[60vh] overflow-auto rounded-[14px] bg-[var(--surface-2)] p-3 text-xs leading-6 whitespace-pre-wrap" dir="auto">{textView?.body}</pre>

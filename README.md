@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/img/hero-en.svg" width="100%" alt="Cmail for Android — your own glass mailbox, on your own Cloudflare, in your pocket">
+<img src="docs/img/hero-v2-en.svg" width="100%" alt="Cmail for Android — your own glass mailbox, on your own Cloudflare, in your pocket">
 
 <br>
 
@@ -24,7 +24,10 @@
 &nbsp;
 <a href="docs/USAGE.md"><img src="https://img.shields.io/badge/Read-the%20guide-0b1712?style=for-the-badge&logo=bookstack&logoColor=white" alt="Read the guide"></a>
 
-[Quick start](#-quick-start) · [Guide](docs/USAGE.md) · [Build](docs/BUILD.md) · [Changelog](docs/CHANGELOG.md) · [The panel](https://github.com/Erfan-8910/Cmail) · [فارسی](README.fa.md)
+> [!CAUTION]
+> **Install only from this repository.** The official APK is published only on this repository's [Releases](../../releases/latest) page. See the [disclaimer](#%EF%B8%8F-disclaimer).
+
+[Quick start](#-quick-start) · [Guide](docs/USAGE.md) · [Build](docs/BUILD.md) · [Changelog](docs/CHANGELOG.md) · [The panel](https://github.com/Erfan-8910/Cmail) · [فارسی](README.fa.md) · [简体中文](README.zh-CN.md)
 
 </div>
 
@@ -73,6 +76,8 @@ The check happens twice: while you type the address, and every time the app open
 | 👤 **Real faces** | Every sender wears their real picture when one exists — their Gravatar, their company's signed BIMI mark, or their site's icon — filling the circle edge to edge like Gmail. No picture? A clean letter avatar in one of 18 distinct colours, the same colour everywhere, even in notifications. |
 | 👆 **Swipe it away** | Swipe left to delete, right to mark read (both configurable), long-press for a full menu, pull to refresh. |
 | 📄 **A letter is a page** | HTML mail renders sanitized in a sandboxed frame that grows to its full height, `cid:` pictures sit where the sender put them, and **Print / PDF** builds the same textured letterhead and stamp the web panel does. |
+| 🔄 **Swipe between accounts** | Like Gmail: swipe up or down on your picture at the top of the inbox to hop to the next or previous mailbox. A tap still opens the full account list. |
+| ✅ **Only what really happened** | Delete, move, star, mark read, add: the app waits for your panel to confirm before it shows the change. Until then the row stays put, dimmed with a soft shimmer, and if the panel refuses, you see why. |
 | ✍️ **Compose with progress** | From any of your addresses, attachments with a live upload ring, drafts that survive a back-press. |
 
 ## 🔔 Alerts that arrive the moment mail does
@@ -111,7 +116,8 @@ The check happens twice: while you type the address, and every time the app open
 | ☀️🌙 **Day, night or automatic** | A day mode rebuilt from scratch so every label, chip and sheet reads in sunlight, and a sun-to-moon switch with clouds and stars. |
 | 🌈 **Six accents** | Emerald, turquoise, blue, violet, rose, amber — the whole app follows. |
 | 🍃 **Lite mode** | Weak phones are detected automatically (memory, cores, Android version, and the first second of real frames) and get the same app without live blur, drifting light or page sweeps. Smooth on any phone; switch it yourself in Appearance. |
-| 🍎 **An About page you can touch** | Apple-style glass over soft orbs of colour that lean toward your finger as you drag. |
+| 🌐 **Three languages** | Persian (right to left, Persian digits), English, and Simplified Chinese (简体中文), everywhere: screens, alerts and widgets. |
+| 🍎 **An About page you can touch** | Apple-style glass over soft orbs of colour that lean toward your finger as you drag. **Project updates** lists every release of the app and of the panel straight from GitHub, tells you if you are behind, and links to the download. |
 
 ## 🧭 Under the glass
 ```
@@ -186,6 +192,16 @@ Your panel is below 3.3.0. Update it from the [Cmail releases](https://github.co
 
 1.0.8 is the first release. Every future version will be signed with the same key, so it installs right over this one and keeps your sign-in and settings.
 </details>
+
+## ⚠️ Disclaimer
+
+**The project takes no responsibility for installing this app from any source other than the official repository.**
+
+The only official builds are the ones on the [Releases](../../releases/latest) page of [Erfan-8910/Cmail-App](https://github.com/Erfan-8910/Cmail-App). Copies from other websites, app stores, channels or groups may be modified, outdated or malicious. Before installing, compare the APK's SHA-256 with the `.sha256` file attached to the same release:
+
+```bash
+sha256sum Cmail_1.0.8.apk   # must match Cmail_1.0.8.apk.sha256
+```
 
 ## 📜 License
 [GPL-3.0](LICENSE). The same freedom as the panel it belongs to: use it, study it, change it, share it, and keep it open when you do.

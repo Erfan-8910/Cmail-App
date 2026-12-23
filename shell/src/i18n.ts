@@ -1,7 +1,8 @@
 // Cmail web panel strings (fa/en), copied from Erfan-8910/Cmail public/assets/js/i18n.js — the app speaks exactly like the web.
 /* eslint-disable */
 // Cmail — i18n (fa / en)
-export const dict: Record<"fa"|"en", Record<string,string>> = {
+export const dict: Record<"fa"|"en"|"zh", Record<string,string>> = {
+  zh: ZH_DICT,
   fa: {
     sendStPrep: 'آماده\u200cسازی',
     sendStUp: 'آپلود',
@@ -2365,6 +2366,7 @@ Object.assign(dict.en, {
 })
 
 import { lang } from './ui'
+import { ZH_DICT } from './zh_dict'
 /** The web panel's own words; {n}-style slots are filled from vars. */
 export function t(key: string, vars?: Record<string, string | number>): string {
   let s = dict[lang()]?.[key] ?? dict.en[key] ?? key

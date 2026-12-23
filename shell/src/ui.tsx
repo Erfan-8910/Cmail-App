@@ -9,6 +9,7 @@ import { native } from './native'
 import markUrl from './img/logo.png'
 import { avatarColor, initialOf, cachedPicture, senderPicture, pictureKind } from './avatar'
 import { usePrefs } from './prefs'
+import { ZH } from './zh'
 
 export const toast = createToaster()
 
@@ -17,15 +18,18 @@ export const GREEN = ['#009646', '#35ba00', '#8ceb5a', '#c4ff78']
 export const VIOLET = ['#3a1c9e', '#7a3dff', '#c08bff', '#f1dcff']
 export const ROSE = ['#9e1c3a', '#ff3d6b', '#ff8bb0', '#ffdce8']
 
-let LANG: 'fa' | 'en' = 'fa'
-export const setLang = (l: 'fa' | 'en') => {
+export type Lang = 'fa' | 'en' | 'zh'
+let LANG: Lang = 'fa'
+export const setLang = (l: Lang) => {
   LANG = l
-  document.documentElement.lang = l
+  document.documentElement.lang = l === 'zh' ? 'zh-CN' : l
   document.documentElement.dir = l === 'fa' ? 'rtl' : 'ltr'
 }
 export const lang = () => LANG
 /** One string in both languages, picked by the app's language. */
-export const T = (fa: string, en: string) => (LANG === 'fa' ? fa : en)
+export const T = (fa: string, en: string, zh?: string) => (LANG === 'fa' ? fa : LANG === 'zh' ? (zh ?? ZH[en] ?? ZH[en.trim()] ?? en) : en)
+/** Locale for dates and times in the app's language. */
+export const loc = () => (LANG === 'fa' ? 'fa-IR' : LANG === 'zh' ? 'zh-CN' : 'en-GB')
 export const num = (n: number | string) => (LANG === 'fa' ? String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]) : String(n))
 
 export const Icon = ({ i, className = '' }: { i: any; className?: string }) => <HugeiconsIcon icon={i} strokeWidth={1.8} className={className} />
@@ -169,11 +173,11 @@ export function ago(ms: number) {
   const h = Math.round(m / 60)
   if (h < 24) return num(h) + T(' ساعت', 'h')
   const dt = new Date(ms)
-  try { return dt.toLocaleDateString(LANG === 'fa' ? 'fa-IR' : 'en-US', { month: 'short', day: 'numeric' }) } catch { return dt.toDateString() }
+  try { return dt.toLocaleDateString(LANG === 'fa' ? 'fa-IR' : LANG === 'zh' ? 'zh-CN' : 'en-US', { month: 'short', day: 'numeric' }) } catch { return dt.toDateString() }
 }
 
 export function fullDate(ms: number) {
-  try { return new Date(ms).toLocaleString(LANG === 'fa' ? 'fa-IR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }) } catch { return new Date(ms).toString() }
+  try { return new Date(ms).toLocaleString(LANG === 'fa' ? 'fa-IR' : LANG === 'zh' ? 'zh-CN' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }) } catch { return new Date(ms).toString() }
 }
 
 export function size(b: number) {

@@ -80,7 +80,7 @@ export type Domain = { id: string; name: string; label: string | null; active?: 
 export type Totp = { id: string; name: string; issuer: string | null; digits: number; period: number; color?: string; code: string | null; remaining: number; address_id?: string | null }
 
 /** What the server's error codes mean, in both languages. */
-export function errText(code: string, T: (fa: string, en: string) => string): string {
+export function errText(code: string, T: (fa: string, en: string, zh?: string) => string): string {
   const m: Record<string, [string, string]> = {
     offline: ['به پنل وصل نشد. اینترنت را چک کن.', 'Could not reach the panel. Check your connection.'],
     invalid_credentials: ['نام کاربری یا رمز اشتباه است.', 'Wrong username or password.'],

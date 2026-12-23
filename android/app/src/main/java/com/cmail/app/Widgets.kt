@@ -77,15 +77,15 @@ object WidgetData {
     }
 
     fun ago(c: Context, at: Long): String {
-        val en = Prefs.lang(c) == "en"
+        val en = Prefs.lang(c) == "en"; val zh = Prefs.lang(c) == "zh"
         val d = (System.currentTimeMillis() - at) / 60000
         val s = when {
-            d < 1 -> if (en) "now" else "الان"
-            d < 60 -> if (en) "${d}m" else "$d دقیقه"
+            d < 1 -> if (zh) "刚刚" else if (en) "now" else "الان"
+            d < 60 -> if (zh) "${d} 分钟" else if (en) "${d}m" else "$d دقیقه"
             d < 1440 -> SimpleDateFormat("HH:mm", Locale.US).format(Date(at))
-            else -> SimpleDateFormat(if (en) "MMM d" else "MM/dd", Locale.US).format(Date(at))
+            else -> SimpleDateFormat(if (zh) "M月d日" else if (en) "MMM d" else "MM/dd", Locale.US).format(Date(at))
         }
-        return if (en) s else fa(s)
+        return if (en || zh) s else fa(s)
     }
     fun fa(s: String) = s.map { if (it in '0'..'9') ('۰' + (it - '0')) else it }.joinToString("")
 }
@@ -94,18 +94,18 @@ class MailWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) { draw(c, m, ids); WidgetData.refreshAsync(c) }
     override fun onReceive(c: Context, i: Intent) {
         super.onReceive(c, i)
-        if (i.action == ACT_REFRESH) { Toast.makeText(c, if (Prefs.lang(c) == "en") "Refreshing…" else "در حال تازه‌سازی…", Toast.LENGTH_SHORT).show(); WidgetData.refreshAsync(c) }
+        if (i.action == ACT_REFRESH) { Toast.makeText(c, if (Prefs.lang(c) == "zh") "正在刷新…" else if (Prefs.lang(c) == "en") "Refreshing…" else "در حال تازه‌سازی…", Toast.LENGTH_SHORT).show(); WidgetData.refreshAsync(c) }
     }
     companion object {
         const val ACT_REFRESH = "com.cmail.app.W_MAIL_REFRESH"
         fun draw(c: Context, m: AppWidgetManager, ids: IntArray) {
-            val en = Prefs.lang(c) == "en"
+            val en = Prefs.lang(c) == "en"; val zh = Prefs.lang(c) == "zh"
             for (id in ids) {
                 val v = RemoteViews(c.packageName, R.layout.widget_mail)
                 val un = WidgetData.unread(c)
                 v.setTextViewText(R.id.title, "Cmail")
-                v.setTextViewText(R.id.sub, when (WidgetData.state(c)) { "signin" -> if (en) "Open the app to sign in" else "برای ورود، برنامه را باز کن"; "offline" -> if (en) "Offline — showing the last mail" else "آفلاین — آخرین نامه‌ها"; else -> if (en) "Latest mail" else "تازه‌ترین نامه‌ها" })
-                v.setTextViewText(R.id.badge, if (en) "$un new" else WidgetData.fa("$un") + " تازه")
+                v.setTextViewText(R.id.sub, when (WidgetData.state(c)) { "signin" -> if (zh) "打开应用以登录" else if (en) "Open the app to sign in" else "برای ورود، برنامه را باز کن"; "offline" -> if (zh) "离线 — 显示最近的邮件" else if (en) "Offline — showing the last mail" else "آفلاین — آخرین نامه‌ها"; else -> if (zh) "最新邮件" else if (en) "Latest mail" else "تازه‌ترین نامه‌ها" })
+                v.setTextViewText(R.id.badge, if (zh) "$un 封新" else if (en) "$un new" else WidgetData.fa("$un") + " تازه")
                 v.setViewVisibility(R.id.badge, if (un > 0) android.view.View.VISIBLE else android.view.View.GONE)
                 v.setOnClickPendingIntent(R.id.refresh, PendingIntent.getBroadcast(c, 1, Intent(c, MailWidget::class.java).setAction(ACT_REFRESH), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 v.setOnClickPendingIntent(R.id.compose, open(c, "#/mail/compose", 2))
@@ -115,7 +115,7 @@ class MailWidget : AppWidgetProvider() {
                 svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
                 v.setRemoteAdapter(R.id.list, svc)
                 v.setEmptyView(R.id.list, R.id.empty)
-                v.setTextViewText(R.id.empty, if (en) "No mail yet" else "هنوز نامه‌ای نیست")
+                v.setTextViewText(R.id.empty, if (zh) "暂无邮件" else if (en) "No mail yet" else "هنوز نامه‌ای نیست")
                 val tpl = Intent(c, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP }
                 v.setPendingIntentTemplate(R.id.list, PendingIntent.getActivity(c, 4, tpl, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 m.updateAppWidget(id, v)
@@ -142,7 +142,7 @@ class MailWidgetService : RemoteViewsService() {
             val who = r.optString("who").ifEmpty { "?" }
             v.setTextViewText(R.id.av, who.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "✉")
             v.setTextViewText(R.id.who, (if (r.optBoolean("out")) "→ " + r.optString("to") else who))
-            v.setTextViewText(R.id.subj, r.optString("subj").ifEmpty { if (Prefs.lang(c) == "en") "(no subject)" else "(بدون موضوع)" })
+            v.setTextViewText(R.id.subj, r.optString("subj").ifEmpty { if (Prefs.lang(c) == "zh") "（无主题）" else if (Prefs.lang(c) == "en") "(no subject)" else "(بدون موضوع)" })
             v.setTextViewText(R.id.`when`, WidgetData.ago(c, r.optLong("at")))
             v.setTextColor(R.id.who, if (r.optBoolean("unread")) 0xFFB8FFD6.toInt() else 0xFFFFFFFF.toInt())
             v.setOnClickFillInIntent(R.id.item, Intent().putExtra("hash", "#/mail/m/" + r.optString("id")))
@@ -166,7 +166,7 @@ class TotpWidget : AppWidgetProvider() {
                 if (code.isEmpty()) { WidgetData.refreshAsync(c); return }
                 val cm = c.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("2FA", code))
-                Toast.makeText(c, if (Prefs.lang(c) == "en") "Code copied" else "کد کپی شد", Toast.LENGTH_SHORT).show()
+                Toast.makeText(c, if (Prefs.lang(c) == "zh") "验证码已复制" else if (Prefs.lang(c) == "en") "Code copied" else "کد کپی شد", Toast.LENGTH_SHORT).show()
                 // a code that is about to expire is fetched again right away
                 WidgetData.refreshAsync(c)
             }
@@ -176,19 +176,19 @@ class TotpWidget : AppWidgetProvider() {
         const val ACT_REFRESH = "com.cmail.app.W_TOTP_REFRESH"
         const val ACT_COPY = "com.cmail.app.W_TOTP_COPY"
         fun draw(c: Context, m: AppWidgetManager, ids: IntArray) {
-            val en = Prefs.lang(c) == "en"
+            val en = Prefs.lang(c) == "en"; val zh = Prefs.lang(c) == "zh"
             val n = WidgetData.codes(c).length()
             for (id in ids) {
                 val v = RemoteViews(c.packageName, R.layout.widget_totp)
-                v.setTextViewText(R.id.title, if (en) "2FA codes" else "کدهای 2FA")
-                v.setTextViewText(R.id.sub, if (en) "$n codes · tap to copy" else WidgetData.fa("$n") + " کد · لمس برای کپی")
+                v.setTextViewText(R.id.title, if (zh) "2FA 验证码" else if (en) "2FA codes" else "کدهای 2FA")
+                v.setTextViewText(R.id.sub, if (zh) "$n 个验证码 · 点按复制" else if (en) "$n codes · tap to copy" else WidgetData.fa("$n") + " کد · لمس برای کپی")
                 v.setOnClickPendingIntent(R.id.refresh, PendingIntent.getBroadcast(c, 11, Intent(c, TotpWidget::class.java).setAction(ACT_REFRESH), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 v.setOnClickPendingIntent(R.id.title, MailWidget.open(c, "#/vault", 12))
                 val svc = Intent(c, TotpWidgetService::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                 svc.data = Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
                 v.setRemoteAdapter(R.id.list, svc)
                 v.setEmptyView(R.id.list, R.id.empty)
-                v.setTextViewText(R.id.empty, if (WidgetData.state(c) == "signin") (if (en) "Open the app to sign in" else "برای ورود، برنامه را باز کن") else (if (en) "No codes yet" else "هنوز کدی نیست"))
+                v.setTextViewText(R.id.empty, if (WidgetData.state(c) == "signin") (if (zh) "打开应用以登录" else if (en) "Open the app to sign in" else "برای ورود، برنامه را باز کن") else (if (zh) "暂无验证码" else if (en) "No codes yet" else "هنوز کدی نیست"))
                 v.setPendingIntentTemplate(R.id.list, PendingIntent.getBroadcast(c, 13, Intent(c, TotpWidget::class.java).setAction(ACT_COPY), PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
                 m.updateAppWidget(id, v)
             }

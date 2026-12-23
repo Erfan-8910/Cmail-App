@@ -12,7 +12,7 @@ import { err } from '../err'
 import { native } from '../native'
 import { useStore, type Box } from '../store'
 import { usePrefs, type Prefs, type SwipeAct } from '../prefs'
-import { Avatar, SenderAvatar, Btn, Chip, Confirm, Icon, Sheet, Tag, copyText, countdown, num, toast, Field, Spinner, lang } from '../ui'
+import { Avatar, SenderAvatar, Btn, Chip, Confirm, Icon, Sheet, Tag, copyText, countdown, num, toast, Field, Spinner, lang, T } from '../ui'
 import { FolderManager } from './FolderManager'
 import { AccountPanel, CreateAddress } from './AccountPanel'
 import { printLetter } from './print'
@@ -23,17 +23,17 @@ const PAGE = 80
 /** Gmail-style time: clock today, day + month this year, full date before. */
 export function when(ms: number) {
   const d = new Date(ms), now = new Date()
-  const loc = lang() === 'fa' ? 'fa-IR' : 'en-GB'
+  const loc = lang() === 'fa' ? 'fa-IR' : lang() === 'zh' ? 'zh-CN' : 'en-GB'
   if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })
   if (d.getFullYear() === now.getFullYear()) return d.toLocaleDateString(loc, { day: 'numeric', month: 'short' })
   return d.toLocaleDateString(loc, { year: '2-digit', month: 'numeric', day: 'numeric' })
 }
 export function timeAgo(ms: number) {
   const s = (Date.now() - ms) / 1000
-  if (s < 60) return lang() === 'fa' ? 'همین حالا' : 'just now'
-  if (s < 3600) return num(Math.floor(s / 60)) + (lang() === 'fa' ? ' دقیقه پیش' : ' min ago')
-  if (s < 86400) return num(Math.floor(s / 3600)) + (lang() === 'fa' ? ' ساعت پیش' : ' h ago')
-  return num(Math.floor(s / 86400)) + (lang() === 'fa' ? ' روز پیش' : ' d ago')
+  if (s < 60) return T('همین حالا', 'just now')
+  if (s < 3600) return num(Math.floor(s / 60)) + (T(' دقیقه پیش', ' min ago'))
+  if (s < 86400) return num(Math.floor(s / 3600)) + (T(' ساعت پیش', ' h ago'))
+  return num(Math.floor(s / 86400)) + (T(' روز پیش', ' d ago'))
 }
 export const boxName = (b: Box, folders: Folder[]) =>
   b === 'inbox' ? t('allMail') : b === 'unread' ? t('unread') : b === 'sent' ? t('railSent') : b === 'starred' ? t('starred') : b === 'noted' ? t('noted') : b === 'att' ? t('attachTitle') : folders.find((f) => 'f:' + f.id === b)?.name ?? ''
@@ -181,18 +181,28 @@ export function MailPage({ active }: { active: boolean }) {
     window.addEventListener('cmail:row', on)
     return () => window.removeEventListener('cmail:row', on)
   }, [])
-  const star = (e: Email) => { const on = !e.starred; patchRow(e.id, { starred: on ? 1 : 0 }); api.patch('/api/emails/' + e.id, { starred: on }).catch(() => patchRow(e.id, { starred: e.starred })) }
-  const markRead = (e: Email, v: boolean) => { native.haptic('tick'); patchMailRow(e.id, { is_read: v ? 1 : 0 }); api.patch('/api/emails/' + e.id, { is_read: v }).then(() => S.reloadAddresses()).catch(() => patchMailRow(e.id, { is_read: e.is_read })) }
+  // nothing is shown as done until the panel says it is done: the row waits (dimmed, busy) for the server's answer
+  const pend = (ids: string[], on: boolean) => setRows((l) => l.map((x) => (ids.includes(x.id) ? { ...x, __pending: on } as any : x)))
+  const star = (e: Email) => {
+    const on = !e.starred; native.haptic('tick'); pend([e.id], true)
+    api.patch('/api/emails/' + e.id, { starred: on }).then(() => patchRow(e.id, { starred: on ? 1 : 0, __pending: false } as any)).catch((x) => { pend([e.id], false); toast(err(x)) })
+  }
+  const markRead = (e: Email, v: boolean) => {
+    native.haptic('tick'); pend([e.id], true)
+    api.patch('/api/emails/' + e.id, { is_read: v }).then(() => { pend([e.id], false); patchMailRow(e.id, { is_read: v ? 1 : 0 }); S.reloadAddresses() }).catch((x) => { pend([e.id], false); toast(err(x)) })
+  }
 
-  // optimistic delete with a 6 s undo, like Gmail
-  const removeRows = (ids: string[], run: () => Promise<any>) => {
-    const gone = rows.filter((x) => ids.includes(x.id))
-    setRows((l) => l.filter((x) => !ids.includes(x.id)))
-    setSel(new Set())
-    navigator.vibrate?.([10, 40, 10])
-    let undone = false
-    const tm = setTimeout(() => { if (!undone) run().then(() => { S.reloadAddresses(); cache.delete(key) }).catch((e) => { toast(err(e)); setRows((l) => [...gone, ...l].sort((a, b) => b.received_at - a.received_at)) }) }, 6000)
-    toast(ids.length > 1 ? `${num(ids.length)} · ${t('deletedN')}` : t('deletedN'), { action: { label: t('undo'), onAction: () => { undone = true; clearTimeout(tm); setRows((l) => [...gone, ...l].sort((a, b) => b.received_at - a.received_at)) } } } as any)
+  // delete only after the panel confirms it: the rows wait, then fold away, then the toast
+  const removeRows = async (ids: string[], run: () => Promise<any>) => {
+    setSel(new Set()); pend(ids, true)
+    try {
+      await run()
+      navigator.vibrate?.([10, 40, 10])
+      setRows((l) => l.map((x) => (ids.includes(x.id) ? { ...x, __pending: false, __gone: true } as any : x)))
+      setTimeout(() => setRows((l) => { const n = l.filter((x) => !ids.includes(x.id)); cache.set(key, { rows: n, total: Math.max(0, total - ids.length), end }); return n }), 520)
+      toast(ids.length > 1 ? `${num(ids.length)} · ${t('deletedN')}` : t('deletedN'))
+      S.reloadAddresses()
+    } catch (e) { pend(ids, false); toast(err(e)) }
   }
   const askDelete = (ids: string[], one?: Email) => {
     const text = (one ? t('confirm') : t('deleteSelConfirm')) + (isShared ? '\n' + t('delSharedWarn') : '')
@@ -201,21 +211,23 @@ export function MailPage({ active }: { active: boolean }) {
   const swipeDelete = (e: Email) => { if (isShared) askDelete([e.id], e); else removeRows([e.id], () => api.del('/api/emails/' + e.id)) }
   const moveTo = async (ids: string[], fid: string | null) => {
     try {
+      setSel(new Set()); pend(ids, true)
       if (ids.length === 1) await api.patch('/api/emails/' + ids[0], { folder_id: fid })
       else await api.post('/api/emails/bulk', { ids, action: 'move', folder_id: fid })
-      ids.forEach((id) => patchRow(id, { folder_id: fid }))
-      toast(t('saved')); setSel(new Set()); reloadFolders()
-    } catch (e) { toast(err(e)) }
+      ids.forEach((id) => patchRow(id, { folder_id: fid, __pending: false } as any))
+      toast(t('saved')); reloadFolders()
+    } catch (e) { pend(ids, false); toast(err(e)) }
   }
   const archive = async (e: Email) => {
     try {
       let f = folders.find((x) => x.name === t('archiveFolder'))
       if (!f) { const r = await api.post('/api/mail-folders', { address_id: cur, name: t('archiveFolder') }); f = r.folder; reloadFolders() }
-      await api.patch('/api/emails/' + e.id, { folder_id: f!.id }); patchRow(e.id, { folder_id: f!.id }); toast(t('archivedToast'))
-    } catch (x) { toast(err(x)) }
+      pend([e.id], true)
+      await api.patch('/api/emails/' + e.id, { folder_id: f!.id }); patchRow(e.id, { folder_id: f!.id, __pending: false } as any); toast(t('archivedToast'))
+    } catch (x) { pend([e.id], false); toast(err(x)) }
   }
   const readAll = async () => {
-    try { rows.forEach((x) => { if (isUnread(x)) patchMailRow(x.id, { is_read: 1 }) }); const r = await api.post('/api/emails/read-all', { address_id: cur }); toast(`${t('markAllRead')} · ${num(r.updated ?? 0)}`); load(true); S.reloadAddresses() } catch (e) { toast(err(e)) }
+    try { const r = await api.post('/api/emails/read-all', { address_id: cur }); rows.forEach((x) => { if (isUnread(x)) patchMailRow(x.id, { is_read: 1 }) }); toast(`${t('markAllRead')} · ${num(r.updated ?? 0)}`); load(true); S.reloadAddresses() } catch (e) { toast(err(e)) }
   }
   const tryCompose = (d?: any) => { if (!sendReady) { toast(t('sendLockedToast')); return } S.compose(d) }
   const reply = (e: Email) => {
@@ -285,9 +297,9 @@ export function MailPage({ active }: { active: boolean }) {
               // Gmail's rule: if anything selected is unread, the button reads them; if all are read, it marks them unread
               const anyUnread = rows.some((x) => sel.has(x.id) && isUnread(x))
               return <button className="g-icon" title={anyUnread ? t('markSelRead') : t('markUnread')} onClick={async () => {
-                const ids = [...sel], prev = rows.filter((x) => sel.has(x.id))
-                ids.forEach((id) => patchMailRow(id, { is_read: anyUnread ? 1 : 0 })); setSel(new Set()); native.haptic('tick')
-                try { await api.post('/api/emails/bulk', { ids, action: anyUnread ? 'read' : 'unread' }); S.reloadAddresses() } catch (x) { prev.forEach((r) => patchMailRow(r.id, { is_read: r.is_read })); toast(err(x)) }
+                const ids = [...sel]
+                setSel(new Set()); native.haptic('tick'); pend(ids, true)
+                try { await api.post('/api/emails/bulk', { ids, action: anyUnread ? 'read' : 'unread' }); pend(ids, false); ids.forEach((id) => patchMailRow(id, { is_read: anyUnread ? 1 : 0 })); S.reloadAddresses() } catch (x) { pend(ids, false); toast(err(x)) }
               }}><Icon i={anyUnread ? MailOpen01Icon : Mail01Icon} className="size-5" /></button>
             })()}
             <button className="g-icon" title={t('selectAll')} onClick={() => setSel(sel.size === visible.length ? new Set() : new Set(visible.map((x) => x.id)))}><Icon i={CheckmarkSquare02Icon} className="size-5" /></button>
@@ -297,12 +309,12 @@ export function MailPage({ active }: { active: boolean }) {
             <button className="g-icon" title={t('navAddresses')} onClick={() => { native.haptic('tick'); S.openDrawer() }}><Icon i={Menu01Icon} className="size-[22px]" /></button>
             <button className="min-w-0 flex-1 truncate px-1 text-start text-[15.5px] text-[var(--muted)]" onClick={() => setSearching(true)}>{q || t('searchMail')}</button>
             {q && <button className="g-icon" onClick={() => setQ('')}><Icon i={Cancel01Icon} className="size-5" /></button>}
-            <button className="g-icon !size-10" title={lang() === 'fa' ? 'قفل فوری' : 'Lock now'} onClick={() => { native.haptic('heavy'); window.dispatchEvent(new CustomEvent('cmail:lock')) }}><Icon i={LockIcon} className="size-[19px]" /></button>
-            <button className="press relative rounded-full p-1" title={t('account')} aria-label={otherUnread ? `${t('account')} · ${num(otherUnread)} ${t('unread')}` : t('account')} onClick={() => { native.haptic('tick'); S.openSwitcher() }}>
-              <Avatar name={current?.label || current?.address || S.user.username} colorBy={current?.address} size={34} />
+            <button className="g-icon !size-10" title={T('قفل فوری', 'Lock now')} onClick={() => { native.haptic('heavy'); window.dispatchEvent(new CustomEvent('cmail:lock')) }}><Icon i={LockIcon} className="size-[19px]" /></button>
+            <AcctSwipe className="press relative rounded-full p-1" title={t('account')} aria-label={otherUnread ? `${t('account')} · ${num(otherUnread)} ${t('unread')}` : t('account')} onTap={() => { native.haptic('tick'); S.openSwitcher() }}>
+              <Avatar key={current?.id || 'me'} name={current?.label || current?.address || S.user.username} colorBy={current?.address} size={34} />
               {temp && <span className="absolute -bottom-0.5 -start-0.5 flex size-4 items-center justify-center rounded-full bg-amber-400 text-[9px]">⏱</span>}
               {otherUnread > 0 && <span key={otherUnread} className={`acct-dot ${otherGrew ? 'is-new' : ''}`} title={t('otherUnread')}>{num(otherUnread > 99 ? '99+' : otherUnread)}</span>}
-            </button>
+            </AcctSwipe>
           </div>
         )}
       </div>
@@ -441,11 +453,11 @@ function dayGroup(ms: number) {
   const fa = lang() === 'fa'
   const d = new Date(ms); const now = new Date()
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
-  if (ms >= start) return fa ? 'امروز' : 'Today'
-  if (ms >= start - 86400000) return fa ? 'دیروز' : 'Yesterday'
-  if (ms >= start - 6 * 86400000) return fa ? 'این هفته' : 'This week'
-  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) return fa ? 'این ماه' : 'This month'
-  return fa ? 'قدیمی‌تر' : 'Earlier'
+  if (ms >= start) return T('امروز', 'Today')
+  if (ms >= start - 86400000) return T('دیروز', 'Yesterday')
+  if (ms >= start - 6 * 86400000) return T('این هفته', 'This week')
+  if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) return T('این ماه', 'This month')
+  return T('قدیمی‌تر', 'Earlier')
 }
 
 export function MenuItem({ icon, label, onClick, danger, dot }: { icon?: any; label: string; onClick: () => void; danger?: boolean; dot?: string }) {
@@ -508,15 +520,15 @@ const Row = memo(function Row({ e, folder, selected, selecting, flash, canStar, 
     if (s.mode === 'h') {
       const far = Math.abs(s.dx) > 90
       const act = s.dx < 0 ? actL : actR // the action is the one whose icon the swipe uncovers
-      if (far && act === 'delete') { native.haptic('heavy'); gsap.to(fg.current, { x: (s.dx > 0 ? 1 : -1) * window.innerWidth, duration: 0.2, onComplete: () => onSwipe('delete') }) }
-      else if (far && act === 'archive') { native.haptic('ok'); gsap.to(fg.current, { x: (s.dx > 0 ? 1 : -1) * window.innerWidth, duration: 0.2, onComplete: () => onSwipe('archive') }) }
+      // the row comes home and waits for the panel; it only leaves once the server has really done it
+      if (far && (act === 'delete' || act === 'archive')) { native.haptic(act === 'delete' ? 'heavy' : 'ok'); gsap.to(fg.current, { x: 0, duration: 0.28, ease: 'power3.out', onComplete: () => { setX(0); onSwipe(act) } }) }
       else { if (far && act !== 'none') { native.haptic('ok'); onSwipe(act) } gsap.to(fg.current, { x: 0, duration: 0.25, ease: 'power3.out', onComplete: () => setX(0) }) }
     } else if (!s.mode && !s.held) onOpen()
     s.mode = ''; s.hold = 0
   }
 
   return (
-    <div data-row className={`relative overflow-hidden ${(e as any).__gone ? 'row-gone' : ''}`} style={{ contain: 'layout paint' }}>
+    <div data-row className={`relative overflow-hidden ${(e as any).__gone ? 'row-gone' : ''} ${(e as any).__pending ? 'row-pending' : ''}`} style={{ contain: 'layout paint' }}>
       <div ref={bg} className="g-swipe absolute inset-0 flex items-center justify-between px-6 opacity-0" dir="ltr">
         <span className={`sw-read sw-${actR} flex items-center gap-2 text-[13px] font-bold`}>{swIcon(actR, e) && <Icon i={swIcon(actR, e)} className="size-6" />}{swLabel(actR, e)}</span>
         <span className={`sw-del sw-${actL} flex items-center gap-2 text-[13px] font-bold`}>{swLabel(actL, e)}{swIcon(actL, e) && <Icon i={swIcon(actL, e)} className="size-6" />}</span>
@@ -556,3 +568,34 @@ const Row = memo(function Row({ e, folder, selected, selecting, flash, canStar, 
     </div>
   )
 })
+
+
+/** Gmail's trick: swipe up or down (or sideways) on your picture to hop to the next or previous mailbox; a tap still opens the list. */
+function AcctSwipe({ children, onTap, className, ...rest }: { children: any; onTap: () => void; className?: string; [k: string]: any }) {
+  const S = useStore()
+  const el = useRef<HTMLButtonElement>(null)
+  const g = useRef({ x: 0, y: 0, on: false, moved: false })
+  const hop = (dir: 1 | -1) => {
+    const list = S.addresses
+    if (list.length < 2) { native.haptic('tick'); gsap.fromTo(el.current, { y: 0 }, { y: dir * 6, duration: 0.09, yoyo: true, repeat: 1, ease: 'power1.inOut' }); return }
+    const at = Math.max(0, list.findIndex((a) => a.id === S.cur))
+    const next = list[(at + dir + list.length) % list.length]
+    native.haptic('ok')
+    const node = el.current
+    gsap.to(node, { y: dir * 22, opacity: 0, scale: 0.7, duration: 0.14, ease: 'power2.in', onComplete: () => {
+      S.setCur(next.id)
+      gsap.fromTo(node, { y: -dir * 22, opacity: 0, scale: 0.7 }, { y: 0, opacity: 1, scale: 1, duration: 0.42, ease: 'back.out(2.2)' })
+    } })
+    toast(next.label ? `${next.label} · ${next.address}` : next.address)
+  }
+  return (
+    <button ref={el} {...rest} className={className} style={{ touchAction: 'none' }}
+      onPointerDown={(ev) => { g.current = { x: ev.clientX, y: ev.clientY, on: true, moved: false }; (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId) }}
+      onPointerMove={(ev) => { const s = g.current; if (!s.on || s.moved) return; const dx = ev.clientX - s.x, dy = ev.clientY - s.y
+        if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) { s.moved = true; const d = Math.abs(dy) >= Math.abs(dx) ? dy : (lang() === 'fa' ? -dx : dx); hop(d > 0 ? 1 : -1) } }}
+      onPointerUp={() => { const s = g.current; if (s.on && !s.moved) onTap(); s.on = false }}
+      onPointerCancel={() => { g.current.on = false }}>
+      {children}
+    </button>
+  )
+}

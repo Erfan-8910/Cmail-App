@@ -327,7 +327,7 @@ function buildPrintDoc(em, atts, note, logo, headers) {
       ${mark}
       <div class="lh-txt">
         <div class="lh-name">Cmail</div>
-        <div class="lh-sub">${dir === 'rtl' ? 'نامهٔ رسمی' : 'Official letter'}</div>
+        <div class="lh-sub">${dir === 'rtl' ? 'نامهٔ رسمی' : langOf() === 'zh' ? '正式信函' : 'Official letter'}</div>
       </div>
     </div>
     <div class="lh-rule"></div>

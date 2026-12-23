@@ -6,7 +6,7 @@ import { err } from '../err'
 import { useStore } from '../store'
 import { native } from '../native'
 import { GlyphTile, glyphs, glyphCats } from '../mail/glyphs'
-import { Avatar, Btn, Chip, Confirm, Field, Head, Icon, IconBtn, Sheet, Tag, copyText, countdown, num, toast, Seg, lang } from '../ui'
+import { Avatar, Btn, Chip, Confirm, Field, Head, Icon, IconBtn, Sheet, Tag, copyText, countdown, num, toast, Seg, lang, T } from '../ui'
 import { EmptyState } from '../mail/MailPage'
 
 export const VCOLORS: Record<string, string> = { violet: '#a78bfa', sky: '#38bdf8', mint: '#34d399', amber: '#fbbf24', rose: '#fb7185' }
@@ -191,7 +191,7 @@ export function VaultEntrySheet({ open, onClose, entry, addressId }: { open: boo
       <div><b className="mb-1 block text-[11px] opacity-60">{t('color')}</b><div className="flex gap-2">{Object.entries(VCOLORS).map(([k, c]) => <button key={k} onClick={() => setColor(k)} className={`size-9 rounded-full transition-transform ${color === k ? 'scale-110 ring-2 ring-white' : ''}`} style={{ background: c }} />)}</div></div>
       <div>
         <div className="flex items-center gap-3"><GlyphTile id={glyph} color={VCOLORS[color] ?? color} letter={(issuer || name || '?')[0]} size={52} />
-          <div className="flex-1"><b className="block text-[13.5px]">{t('glyphPick')}</b><span className="text-[11.5px] text-[var(--muted)]">{glyph ? glyph : (lang() === 'fa' ? 'حرف اول نام' : 'First letter')}</span></div>
+          <div className="flex-1"><b className="block text-[13.5px]">{t('glyphPick')}</b><span className="text-[11.5px] text-[var(--muted)]">{glyph ? glyph : (T('حرف اول نام', 'First letter'))}</span></div>
           <Btn size="sm" onClick={() => setGopen(!gopen)}>{gopen ? t('close') : t('glyphPick')}</Btn></div>
         {gopen && <div className="pt-3">
           <div className="scroll -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-2">{Object.keys(glyphCats).map((k) => <button key={k} className={`g-chip ${gcat === k ? 'is-on' : ''}`} onClick={() => setGcat(k)}>{t('cat_' + k)}</button>)}</div>

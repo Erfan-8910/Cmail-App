@@ -20,7 +20,7 @@ export function dhms(ms: number) {
   const p = (x: number) => String(x).padStart(2, '0')
   const core = `${p(Math.floor((s % 86400) / 3600))}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`
   const iso = '\u2066' + num(core) + '\u2069'
-  return lang() === 'fa' ? `${d ? num(d) + ' روز و ' : ''}${iso}` : `${d ? d + 'd ' : ''}${iso}`
+  return lang() === 'fa' ? `${d ? num(d) + ' روز و ' : ''}${iso}` : lang() === 'zh' ? `${d ? d + ' 天 ' : ''}${iso}` : `${d ? d + 'd ' : ''}${iso}`
 }
 /** What is left of the share: frozen time stands still at frozen_at, no expiry is «no limit». */
 export function shareLeft(sh?: Share | null): number | null {

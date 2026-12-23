@@ -73,7 +73,7 @@ export function AccountPanel({ open, onClose, id }: { open: boolean; onClose: ()
           <Btn onClick={() => setAsk('purge')}>{t('acctPurge')}</Btn>
           <Btn kind="danger" onClick={() => setAsk('delete')}>{t('acctDelete')}</Btn>
           <Btn onClick={onClose}>{t('cancel')}</Btn>
-          <Btn kind="primary" onClick={() => { api.patch('/api/addresses/' + a.id, { label: label.trim(), notes }).then(() => S.reloadAddresses()); onClose() }}>{t('save')}</Btn>
+          <Btn kind="primary" onClick={() => { api.patch('/api/addresses/' + a.id, { label: label.trim(), notes }).then(() => { S.reloadAddresses(); toast(t('saved')); onClose() }).catch((e) => toast(err(e))) }}>{t('save')}</Btn>
         </div>
       ) : <Btn onClick={onClose}>{t('cancel')}</Btn>}
       <Confirm open={!!ask} title={ask === 'purge' ? t('acctPurgeConfirm') : ask === 'delete' ? t('acctDeleteConfirm') : t('deleteEntryConfirm')} yes={t('yes')} onNo={() => setAsk(null)}

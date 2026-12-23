@@ -28,8 +28,9 @@
 13. [Photos, music and video](#-photos-music-and-video)
 14. [Sharing with guests](#-sharing-with-guests)
 15. [Appearance and lite mode](#-appearance-and-lite-mode)
-16. [Forgot your password](#-forgot-your-password)
-17. [Troubleshooting](#-troubleshooting)
+16. [About and updates](#️-about-and-updates)
+17. [Forgot your password](#-forgot-your-password)
+18. [Troubleshooting](#-troubleshooting)
 
 ---
 
@@ -51,12 +52,15 @@ You need two things:
 
 **Future updates:** 1.0.8 is the first release. Later versions are signed with the same key, so you'll install them right over this one and keep your sign-in, settings and cache.
 
+> [!CAUTION]
+> The project takes no responsibility for installing this app from any source other than the official repository. Only download the APK from this repository's Releases page.
+
 **Want to check the file?** Every release has a `.sha256` next to the APK. Compare it with `sha256sum Cmail_1.0.8.apk` on a computer.
 
 ## ✨ First launch
 
 1. **The opening.** The glass tile glides in, the C slides into place and the envelope settles inside it. It only plays in full on a cold start; reopening the app later shows a shorter version.
-2. **Language.** Persian or English. You can switch any time in Settings.
+2. **Language.** Persian, English or Simplified Chinese (简体中文). You can switch any time in Settings.
 3. **The intro.** Four short slides. Swipe or tap **Next**, or skip.
 
 ## 🔗 Connect your panel
@@ -93,7 +97,8 @@ While you type, the app checks the address and tells you what it found:
 ## 📥 The inbox
 
 - **Search** floats at the top. It searches senders, subjects, previews and your own notes.
-- **The account circle** at the top right switches mailboxes. A small badge on it counts new mail in your *other* mailboxes.
+- **The account circle** at the top right switches mailboxes. Tap it for the full list, or **swipe up or down on it** to jump straight to the next or previous mailbox, like Gmail. A small badge on it counts new mail in your *other* mailboxes.
+- **Nothing is faked.** When you delete, move, star or mark a letter, the row stays where it is, dimmed with a soft shimmer, until your panel confirms. Only then it changes or folds away. If the panel says no, you see the reason and nothing moves.
 - **Filter chips:** Unread, Starred, Attachments, Sent, Noted.
 - **Gestures:** pull down to refresh. Swipe left to delete, swipe right to mark read (both can be changed in Settings → Mail). Long-press a row for the full menu.
 - **Compose** sits bottom right and shrinks to a circle while you scroll.
@@ -184,7 +189,11 @@ Admins can share mailboxes from Settings → Shared access: choose mailboxes, se
 - **Theme:** day, night or automatic, with the sun-and-moon switch.
 - **Accent colour:** emerald, turquoise, blue, violet, rose or amber.
 - **Lite mode:** turns off live blur, moving light and page sweeps. The app turns it on by itself on slower phones; you can switch it either way in Appearance.
-- **Language:** Persian or English, any time.
+- **Language:** Persian, English or Simplified Chinese, any time.
+
+## ℹ️ About and updates
+
+Open **About** from the menu. **Project updates** reads the releases of both the app and the panel straight from GitHub: switch between the two tabs, see what each version brought, whether yours is behind, and tap **Get it** to open the download. The **Disclaimer** card is there too, with a button to the official repository.
 
 ## 🗝️ Forgot your password
 

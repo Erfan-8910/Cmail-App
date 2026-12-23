@@ -72,7 +72,7 @@ object Notifier {
     fun channels(c: Context) {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = c.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CH_MAIL, "نامه‌های تازه", NotificationManager.IMPORTANCE_HIGH).apply {
+            nm.createNotificationChannel(NotificationChannel(CH_MAIL, when (Prefs.lang(c)) { "zh" -> "新邮件"; "en" -> "New mail"; else -> "نامه‌های تازه" }, NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "وقتی ایمیل جدید می‌رسد"
                 enableVibration(true)
             })
@@ -112,11 +112,11 @@ object Notifier {
     fun showMail(c: Context, e: JSONObject) {
         if (!granted(c)) return
         channels(c)
-        val en = Prefs.lang(c) == "en"
+        val en = Prefs.lang(c) == "en"; val zh = Prefs.lang(c) == "zh"
         val id = e.optString("id")
         val nid = id.hashCode()
-        val who = e.optString("from_name").ifEmpty { e.optString("from_addr").ifEmpty { if (en) "New mail" else "نامه‌ی تازه" } }
-        val subj = e.optString("subject").ifEmpty { if (en) "(no subject)" else "(بدون موضوع)" }
+        val who = e.optString("from_name").ifEmpty { e.optString("from_addr").ifEmpty { if (zh) "新邮件" else if (en) "New mail" else "نامه‌ی تازه" } }
+        val subj = e.optString("subject").ifEmpty { if (zh) "（无主题）" else if (en) "(no subject)" else "(بدون موضوع)" }
         val prev = e.optString("preview").replace(Regex("\\s+"), " ").trim().take(220)
         val to = e.optString("address")
         val open = Intent(c, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP; putExtra("hash", "#/mail/m/$id") }
@@ -140,8 +140,8 @@ object Notifier {
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(pi)
             .setGroup("cmail-mail")
-            .addAction(0, if (en) "Open" else "باز کردن", pi)
-            .addAction(0, if (en) "Mark read" else "خوانده شد", rpi)
+            .addAction(0, if (zh) "打开" else if (en) "Open" else "باز کردن", pi)
+            .addAction(0, if (zh) "标为已读" else if (en) "Mark read" else "خوانده شد", rpi)
         try { NotificationManagerCompat.from(c).notify(nid, b.build()) } catch (_: SecurityException) {}
     }
 
@@ -149,7 +149,7 @@ object Notifier {
     fun privateNew(c: Context, n: Int) {
         if (!granted(c)) return
         channels(c)
-        val en = Prefs.lang(c) == "en"
+        val en = Prefs.lang(c) == "en"; val zh = Prefs.lang(c) == "zh"
         val total = (Prefs.sp(c).getInt("privCount", 0) + n).also { Prefs.sp(c).edit().putInt("privCount", it).apply() }
         val fa = total.toString().map { ch -> if (ch.isDigit()) "۰۱۲۳۴۵۶۷۸۹"[ch - '0'] else ch }.joinToString("")
         val open = Intent(c, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP; putExtra("hash", "#/mail") }
@@ -157,7 +157,7 @@ object Notifier {
         val b = NotificationCompat.Builder(c, CH_MAIL).setSmallIcon(R.drawable.ic_stat_mail)
             .setLargeIcon(BitmapFactory.decodeResource(c.resources, R.drawable.ic_large))
             .setContentTitle("Cmail")
-            .setContentText(if (en) "You have $total new message${if (total > 1) "s" else ""}" else "شما $fa پیام تازه دارید")
+            .setContentText(if (zh) "你有 $total 封新邮件" else if (en) "You have $total new message${if (total > 1) "s" else ""}" else "شما $fa پیام تازه دارید")
             .setColor(0xFF2FBF71.toInt()).setNumber(total).setAutoCancel(true).setOnlyAlertOnce(false)
             .setCategory(NotificationCompat.CATEGORY_EMAIL).setPriority(NotificationCompat.PRIORITY_HIGH).setDefaults(NotificationCompat.DEFAULT_ALL)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(pi)
@@ -167,10 +167,10 @@ object Notifier {
     /** The bundle that holds several letters together, each listed by its sender and subject. */
     fun summary(c: Context, list: List<JSONObject>, total: Int) {
         if (!granted(c) || list.size < 2) return
-        val en = Prefs.lang(c) == "en"
+        val en = Prefs.lang(c) == "en"; val zh = Prefs.lang(c) == "zh"
         val st = NotificationCompat.InboxStyle()
         list.take(6).forEach { e -> st.addLine(SpannableStringBuilder().apply { val w = e.optString("from_name").ifEmpty { e.optString("from_addr") }; append(w); setSpan(StyleSpan(Typeface.BOLD), 0, w.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE); append("  ").append(e.optString("subject")) }) }
-        val title = if (en) "$total new letters" else "$total نامه‌ی تازه"
+        val title = if (zh) "$total 封新邮件" else if (en) "$total new letters" else "$total نامه‌ی تازه"
         st.setBigContentTitle(title)
         val open = Intent(c, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP; putExtra("hash", "#/mail") }
         val pi = PendingIntent.getActivity(c, 77, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -338,10 +338,10 @@ class InstantWatch : android.app.Service() {
     override fun onStartCommand(i: android.content.Intent?, f: Int, id: Int): Int {
         if (!Prefs.instant(this) || !Prefs.notify(this)) { stopSelf(); return START_NOT_STICKY }
         val nm = getSystemService(android.app.NotificationManager::class.java)
-        nm.createNotificationChannel(android.app.NotificationChannel("watch", if (Prefs.lang(this) == "en") "Instant alerts" else "اعلان آنی", android.app.NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
+        nm.createNotificationChannel(android.app.NotificationChannel("watch", if (Prefs.lang(this) == "zh") "即时提醒" else if (Prefs.lang(this) == "en") "Instant alerts" else "اعلان آنی", android.app.NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) })
         val open = android.app.PendingIntent.getActivity(this, 90, android.content.Intent(this, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
-        val n = android.app.Notification.Builder(this, "watch").setSmallIcon(R.drawable.ic_stat_mail).setContentTitle(if (Prefs.lang(this) == "en") "Watching for new mail" else "مراقب نامه‌های تازه‌ام")
-            .setContentText(if (Prefs.lang(this) == "en") "New mail rings the moment it lands" else "نامه‌ی تازه همان لحظه اعلان می‌شود").setOngoing(true).setContentIntent(open).build()
+        val n = android.app.Notification.Builder(this, "watch").setSmallIcon(R.drawable.ic_stat_mail).setContentTitle(if (Prefs.lang(this) == "zh") "正在留意新邮件" else if (Prefs.lang(this) == "en") "Watching for new mail" else "مراقب نامه‌های تازه‌ام")
+            .setContentText(if (Prefs.lang(this) == "zh") "新邮件一到即刻提醒" else if (Prefs.lang(this) == "en") "New mail rings the moment it lands" else "نامه‌ی تازه همان لحظه اعلان می‌شود").setOngoing(true).setContentIntent(open).build()
         if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(77, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING) else startForeground(77, n)
         running = true
         if (th == null) {

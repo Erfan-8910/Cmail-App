@@ -32,3 +32,12 @@ This is the first public version of Cmail for Android. There were no earlier rel
 - Liquid-glass interface in Persian and English, day and night themes, six accent colours.
 - A 3D opening: the glass tile, the black C and the white envelope settle into the logo, then light sweeps across the glass.
 - Lite mode, switched on automatically on slower phones.
+
+**Also in this build (Dec 23, 2026)**
+- Simplified Chinese (简体中文) across the whole app, alerts and widgets, beside Persian and English.
+- Swipe up or down on your account picture to switch mailboxes, like Gmail.
+- Changes show only after your panel confirms them: delete, move, star, read and add wait for the server, with a soft "working" state on the row.
+- **Project updates** in About: every app and panel release from GitHub, whether you are behind, and a download link.
+- A disclaimer in About and the README: install only from this repository.
+- The opening animation, same design, now with real weight: a camera dolly, a true touchdown with dust and shadow, motion blur, an arcing envelope, and a lock-in shockwave with sparks.
+- A refreshed repository banner with the current logo.

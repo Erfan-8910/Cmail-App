@@ -4,7 +4,7 @@ import { api } from '../api'
 import { t } from '../i18n'
 import { err } from '../err'
 import { native } from '../native'
-import { Field, OtpInput, ShieldMark, Spinner, toast, lang, num } from '../ui'
+import { Field, OtpInput, ShieldMark, Spinner, toast, lang, T, num } from '../ui'
 import logo from '../img/logo-sm.png'
 
 export const AUTOLOCK_KEY = 'cmail_autolock' // minutes in the background before the app locks itself; -1 = never
@@ -31,8 +31,8 @@ export function LockScreen({ mode, onUnlocked, onSignOut }: { mode: 'totp' | 'pa
     setBusy(false)
   }
   const fa = lang() === 'fa'
-  const hh = now.toLocaleTimeString(fa ? 'fa-IR' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
-  const dd = now.toLocaleDateString(fa ? 'fa-IR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const hh = now.toLocaleTimeString(fa ? 'fa-IR' : lang() === 'zh' ? 'zh-CN' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
+  const dd = now.toLocaleDateString(fa ? 'fa-IR' : lang() === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <div ref={root} data-sheet-open="" className="lock-screen safe-top safe-bottom fixed inset-0 z-[95] flex flex-col items-center px-7">
       <div className="flex flex-col items-center pt-[9vh]" data-in>
@@ -46,7 +46,7 @@ export function LockScreen({ mode, onUnlocked, onSignOut }: { mode: 'totp' | 'pa
           {mode === 'totp'
             ? <OtpInput value={code} onChange={(v) => { setCode(v); setBad(false) }} error={bad} autoFocus onDone={(v) => go(v)} />
             : <Field value={pw} onChange={(v) => { setPw(v); setBad(false) }} type="password" dir="ltr" placeholder="••••••••" autoFocus />}
-          {bad && <p className="pt-2 text-center text-[13px] text-[var(--danger)]">{mode === 'totp' ? (fa ? 'کد درست نیست' : 'Wrong code') : (fa ? 'رمز درست نیست' : 'Wrong password')}</p>}
+          {bad && <p className="pt-2 text-center text-[13px] text-[var(--danger)]">{mode === 'totp' ? (T('کد درست نیست', 'Wrong code')) : (T('رمز درست نیست', 'Wrong password'))}</p>}
         </div>
         <button data-in className="send-btn flex h-13 w-full items-center justify-center gap-2 rounded-full py-3.5 text-[15.5px] font-bold" disabled={busy || (mode === 'totp' ? code.length < 6 : !pw)} onClick={() => go()}>
           {busy && <Spinner className="size-5" />}{t('lockUnlock')}

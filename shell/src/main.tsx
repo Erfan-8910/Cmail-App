@@ -6,7 +6,7 @@ import { setLang, resolveTheme, syncTheme } from './ui'
 import { prefs, applyAccent, applyCalm } from './prefs'
 
 const s = native.state()
-setLang(s.lang === 'en' ? 'en' : 'fa')
+setLang(s.lang === 'en' ? 'en' : s.lang === 'zh' ? 'zh' : 'fa')
 document.documentElement.dataset.theme = resolveTheme(s.theme || 'dark')
 applyAccent(prefs().accent); applyCalm(prefs().calm)
 window.addEventListener('error', (e) => { try { (window as any).Native?.log?.(String(e.message) + ' @' + e.filename + ':' + e.lineno) } catch {} })

@@ -323,7 +323,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun setLastSeen(ms: String) { if (!visible) return; ms.toLongOrNull()?.let { if (it > Prefs.lastSeen(c)) Prefs.setLastSeen(c, it) } }
         @JavascriptInterface fun testNotify() { main.post {
             if (!Notifier.granted(c)) { if (Build.VERSION.SDK_INT >= 33) askPerm.launch(Manifest.permission.POST_NOTIFICATIONS) else openNotifSettings(); return@post }
-            Notifier.show(c, "Cmail", if (Prefs.lang(c) == "en") "Notifications work ✨" else "اعلان‌ها درست کار می‌کنند ✨", "#/mail", "cmail-test")
+            Notifier.show(c, "Cmail", if (Prefs.lang(c) == "zh") "通知工作正常 ✨" else if (Prefs.lang(c) == "en") "Notifications work ✨" else "اعلان‌ها درست کار می‌کنند ✨", "#/mail", "cmail-test")
         } }
         @JavascriptInterface fun haptic(kind: String) { main.post {
             val f = when (kind) {
@@ -461,7 +461,7 @@ class MainActivity : ComponentActivity() {
                 setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Cmail/$safe")
             }
             (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-            toast((if (Prefs.lang(this) == "en") "Downloading " else "در حال دانلود ") + safe)
+            toast((if (Prefs.lang(this) == "zh") "正在下载 " else if (Prefs.lang(this) == "en") "Downloading " else "در حال دانلود ") + safe)
         } catch (_: Throwable) { external(url) }
     }
 

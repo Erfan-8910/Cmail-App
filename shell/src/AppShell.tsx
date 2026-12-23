@@ -9,7 +9,7 @@ import { api, type User } from './api'
 import { t } from './i18n'
 import { native } from './native'
 import { StoreProvider, useStore, type Draft, type Page } from './store'
-import { Avatar, Confirm, Icon, Sheet, num, toast, lang, countdown, ThemeSwitch } from './ui'
+import { Avatar, Confirm, Icon, Sheet, num, toast, lang, T, countdown, ThemeSwitch } from './ui'
 import { MailPage, FOLDER_COLORS } from './mail/MailPage'
 import { Reader } from './mail/Reader'
 import { Composer } from './mail/Composer'
@@ -171,8 +171,8 @@ function Shell({ frozen0, page, sub, setSub, seen, open, setOpen, draft, setDraf
   }, [S.box])
 
   const tabs = S.isShare
-    ? [['mail', InboxIcon, t('navMail')], ['vault', Key01Icon, lang() === 'fa' ? 'کدها' : 'Codes'], ['help', BookOpen01Icon, t('navHelp')], ['about', InformationCircleIcon, t('navAbout')]] as const
-    : [['mail', InboxIcon, t('navMail')], ['addresses', AtIcon, t('navAddresses')], ['vault', Key01Icon, lang() === 'fa' ? 'کدها' : 'Codes'], ['settings', Settings02Icon, t('navSettings')]] as const
+    ? [['mail', InboxIcon, t('navMail')], ['vault', Key01Icon, T('کدها', 'Codes')], ['help', BookOpen01Icon, t('navHelp')], ['about', InformationCircleIcon, t('navAbout')]] as const
+    : [['mail', InboxIcon, t('navMail')], ['addresses', AtIcon, t('navAddresses')], ['vault', Key01Icon, T('کدها', 'Codes')], ['settings', Settings02Icon, t('navSettings')]] as const
   const tabVal = tabs.some((x) => x[0] === page) ? page : 'mail'
   const P = usePrefs()
   const unread = S.addresses.reduce((n, a) => n + (a.unread || 0), 0)
@@ -254,7 +254,7 @@ function Shell({ frozen0, page, sub, setSub, seen, open, setOpen, draft, setDraf
       {S.isShare && S.user.share && !frozen && !overlay && <ShareIsland share={S.user.share} onLogout={() => guestOut()} onExpired={() => guestOut(true)} />}
       {S.isShare && frozen && <FrozenRoom share={S.user.share ?? null} onResumed={() => { setFrozen(false); S.bump(); S.reloadAddresses() }} onLogout={() => guestOut()} />}
       {locked && <LockScreen mode={lockMode.current} onUnlocked={() => setLocked(false)} onSignOut={() => { setLocked(false); S.signOut() }} />}
-      <Confirm open={logout} title={t('logout') + '؟'} yes={t('logout')} onNo={() => setLogout(false)} onYes={() => { setLogout(false); S.signOut() }} />
+      <Confirm open={logout} title={t('logout') + T('؟', '?', '？')} yes={t('logout')} onNo={() => setLogout(false)} onYes={() => { setLogout(false); S.signOut() }} />
     </div>
   )
 }
@@ -308,7 +308,7 @@ function Drawer({ open, onClose, page, onFolders, onCompose }: { open: boolean; 
             <ThemeSwitch className="relative z-[1]" />
           </div>
           <div className="mt-3 flex gap-2 text-[11px]">
-            <span className="rounded-full bg-white/18 px-2.5 py-1">{num(S.addresses.length)} {lang() === 'fa' ? 'صندوق' : 'boxes'}</span>
+            <span className="rounded-full bg-white/18 px-2.5 py-1">{num(S.addresses.length)} {T('صندوق', 'boxes')}</span>
             <span className="rounded-full bg-white/18 px-2.5 py-1">{num(S.addresses.reduce((n, x) => n + (x.unread || 0), 0))} {t('unread')}</span>
             {S.user.totp_enabled ? <span className="rounded-full bg-white/18 px-2.5 py-1">🛡 2FA</span> : null}
           </div>
@@ -332,8 +332,8 @@ function Drawer({ open, onClose, page, onFolders, onCompose }: { open: boolean; 
           {!S.isShare && item('settings', Settings02Icon, t('navSettings'), () => S.go('settings'), page === 'settings')}
           {item('about', InformationCircleIcon, t('navAbout'), () => S.go('about'), page === 'about')}
           {item('help', BookOpen01Icon, t('navHelp'), () => S.go('help'), page === 'help')}
-          {S.isAdmin && item('classic', ComputerIcon, lang() === 'fa' ? 'پنل کلاسیک وب' : 'Classic web panel', () => { onClose(); native.classic('') }, false)}
-          {item('lock', LockIcon, lang() === 'fa' ? 'قفل فوری' : 'Lock now', () => { onClose(); native.haptic('heavy'); window.dispatchEvent(new CustomEvent('cmail:lock')) }, false)}
+          {S.isAdmin && item('classic', ComputerIcon, T('پنل کلاسیک وب', 'Classic web panel'), () => { onClose(); native.classic('') }, false)}
+          {item('lock', LockIcon, T('قفل فوری', 'Lock now'), () => { onClose(); native.haptic('heavy'); window.dispatchEvent(new CustomEvent('cmail:lock')) }, false)}
           {item('logout', Logout01Icon, t('logout'), () => { onClose(); window.dispatchEvent(new CustomEvent('cmail:ask-logout')) }, false)}
         </div>
       </div>

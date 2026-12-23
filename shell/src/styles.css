@@ -8,7 +8,7 @@
 @font-face { font-family: 'Vazirmatn'; src: url('./fonts/vazir_black.ttf') format('truetype'); font-weight: 900; font-display: block; }
 
 @theme {
-  --font-sans: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Vazirmatn', ui-sans-serif, system-ui, 'Noto Sans CJK SC', 'Noto Sans SC', 'PingFang SC', sans-serif;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -1019,3 +1019,118 @@ html[lang=en] .work, html[lang=en] .work * { font-feature-settings: normal; }
 .s2-word span { animation: s4Ch .8s cubic-bezier(.16,1,.3,1) both; }
 @keyframes s4Ch { from { opacity: 0; transform: translateY(14px); filter: blur(6px) } to { opacity: 1; transform: none; filter: blur(0) } }
 .s3-scene .s2-ring { left: 0; top: 0; width: 168px; height: 168px; border-radius: 26%; animation-fill-mode: forwards; animation-duration: 1.4s; border-width: 1.5px; }
+:lang(zh-CN) body, html[lang="zh-CN"] body { letter-spacing: .01em; }
+/* waiting on the panel: nothing looks done until the server says so */
+.row-pending { pointer-events: none; }
+.row-pending > .g-row { opacity: .55; filter: saturate(.6); transition: opacity .2s, filter .2s; }
+.row-pending > .g-row::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--accent) 16%, transparent) 50%, transparent 100%); background-size: 200% 100%; animation: rowWait 1.1s linear infinite; pointer-events: none; }
+@keyframes rowWait { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+.is-waiting { opacity: .6; pointer-events: none; }
+.wait-bar { position: absolute; inset-inline: 0; top: 0; height: 3px; z-index: 5; overflow: hidden; background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.wait-bar::before { content: ''; position: absolute; inset-block: 0; width: 40%; background: var(--accent); border-radius: 3px; animation: waitBar 1s cubic-bezier(.4,0,.2,1) infinite; }
+@keyframes waitBar { from { left: -40% } to { left: 100% } }
+.upd-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+.upd-tabs button { height: 34px; border-radius: 11px; font-size: 13px; font-weight: 700; color: var(--muted); transition: background .25s, color .25s; }
+.upd-tabs button.is-on { background: var(--surface); color: var(--on); box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+.upd-state { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; font-size: 13px; font-weight: 600; }
+.upd-state i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.upd-state.is-ok { background: color-mix(in srgb, #2fbf71 12%, transparent); } .upd-state.is-ok i { background: #2fbf71; }
+.upd-state.is-new { background: color-mix(in srgb, var(--accent) 14%, transparent); } .upd-state.is-new i { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); animation: pulse 1.6s infinite; }
+.upd-line { position: relative; display: flex; flex-direction: column; }
+.upd-rel { position: relative; display: flex; gap: 12px; padding: 10px 2px 10px 0; }
+.upd-rel + .upd-rel { border-top: 1px solid var(--line); }
+.upd-dot { margin-top: 6px; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 2px solid color-mix(in srgb, var(--foreground) 30%, transparent); }
+.upd-dot.is-top { border-color: var(--accent); background: var(--accent); }
+@keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
+/* ═══ 1.0.8 (Dec 23) splash: same layers, now with weight. A slow camera dolly, gravity on the tile with a real contact
+   (a hair of squash, dust off the floor, the shadow tightening as it lands), the C sliding in with motion blur,
+   the envelope flying a true arc and settling, a lock-in shockwave with sparks, and a living specular light ═══ */
+.s2-stage { perspective: 1400px; }
+.s5-cam { transform-style: preserve-3d; animation: s5Cam 3.4s cubic-bezier(.22,1,.36,1) both; will-change: transform; }
+@keyframes s5Cam { 0% { transform: translateZ(-220px) rotateX(22deg) rotateY(-18deg) } 70% { transform: translateZ(-10px) rotateX(1deg) rotateY(1.5deg) } 100% { transform: none } }
+.s5-rays { position: absolute; left: 50%; top: 42%; width: 190vmax; height: 190vmax; margin: -95vmax 0 0 -95vmax; pointer-events: none; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(140,235,170,.10) 0deg 4deg, transparent 4deg 15deg);
+  -webkit-mask: radial-gradient(circle, #000 0, rgba(0,0,0,.5) 22%, transparent 50%); mask: radial-gradient(circle, #000 0, rgba(0,0,0,.5) 22%, transparent 50%);
+  animation: s5Rays 2.4s ease-out 1.9s both, s5Spin 40s linear 1.9s infinite; }
+.is-day .s5-rays { background: repeating-conic-gradient(from 0deg, rgba(47,191,113,.10) 0deg 4deg, transparent 4deg 15deg); }
+@keyframes s5Rays { from { opacity: 0; transform: scale(.6) } to { opacity: 1; transform: scale(1) } }
+@keyframes s5Spin { to { rotate: 360deg } }
+.s3-scene { position: relative; transform-style: preserve-3d; }
+/* tile: falls under gravity, touches down, takes the weight, rests */
+.s3-tile { animation: s5Tile 1.45s linear .1s both !important; }
+@keyframes s5Tile {
+  0% { opacity: 0; transform: translate3d(0,-62vh,-220px) rotateX(-58deg) rotateZ(-7deg) scale(.82); filter: blur(8px); animation-timing-function: cubic-bezier(.5,0,.92,.45) }
+  30% { opacity: 1 }
+  60% { transform: translate3d(0,5px,var(--z)) rotateX(5deg) rotateZ(.4deg) scale(1.018,.972); filter: blur(0); animation-timing-function: cubic-bezier(.2,.75,.35,1) }
+  76% { transform: translate3d(0,-2px,var(--z)) rotateX(-1.6deg) scale(.996,1.006); animation-timing-function: cubic-bezier(.4,0,.3,1) }
+  100% { opacity: 1; transform: translateZ(var(--z)); filter: blur(0) }
+}
+.s3-shadow { animation: s5Shadow 1.45s linear .1s both !important; }
+@keyframes s5Shadow { 0% { opacity: 0; transform: scale(.25); filter: blur(22px); animation-timing-function: cubic-bezier(.5,0,.92,.45) } 60% { opacity: .95; transform: scale(1.12, .9); filter: blur(5px) } 100% { opacity: .8; transform: scale(1); filter: blur(6px) } }
+.s5-floor { position: absolute; left: -40%; right: -40%; top: 88%; height: 60px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(closest-side, rgba(120,255,170,.28), transparent); filter: blur(6px); animation: s5Floor 1.2s ease-out 1s both; }
+@keyframes s5Floor { 0% { opacity: 0; transform: scaleX(.3) } 25% { opacity: 1 } 100% { opacity: 0; transform: scaleX(1.5) } }
+/* dust kicked off the floor at touchdown */
+.s5-dust { position: absolute; left: 50%; top: 92%; width: 0; height: 0; pointer-events: none; }
+.s5-dust i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: rgba(200,255,220,.75); opacity: 0;
+  animation: s5Dust 1s cubic-bezier(.15,.8,.3,1) 1s both; }
+.is-day .s5-dust i { background: rgba(30,120,70,.45); }
+@keyframes s5Dust { 0% { opacity: 0; transform: rotate(var(--a)) translateX(0) scaleY(.6) } 15% { opacity: .9 } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) translateY(-6px) scaleY(.6) } }
+/* the C: slides in with motion blur, overshoots a breath, sits */
+.s3-c, .s3-c-back { animation: s5C 1.2s cubic-bezier(.16,1,.3,1) .78s both !important; }
+.s3-c-back { animation-delay: .84s !important; }
+@keyframes s5C { 0% { opacity: 0; transform: translate3d(-72vw,-3vh,calc(var(--z) + 150px)) rotateY(-62deg) skewX(-10deg); filter: blur(12px) } 35% { opacity: 1; filter: blur(3px) } 68% { transform: translate3d(5px,0,calc(var(--z) + 6px)) rotateY(4deg) skewX(.8deg); filter: blur(0) } 100% { opacity: 1; transform: translateZ(var(--z)); filter: blur(0) } }
+/* the envelope: flies a real arc, dips into place, settles */
+.s3-env { animation: s5Env 1.25s linear 1.25s both !important; }
+@keyframes s5Env {
+  0% { opacity: 0; transform: translate3d(150px,-170px,calc(var(--z) + 300px)) rotateZ(-30deg) rotateX(46deg) rotateY(-20deg) scale(1.55); filter: blur(7px); animation-timing-function: cubic-bezier(.25,.1,.45,1) }
+  32% { opacity: 1; transform: translate3d(74px,-104px,calc(var(--z) + 170px)) rotateZ(-17deg) rotateX(26deg) rotateY(-10deg) scale(1.3); filter: blur(2px); animation-timing-function: cubic-bezier(.3,.4,.3,1) }
+  70% { transform: translate3d(-3px,3px,calc(var(--z) + 2px)) rotateZ(2.2deg) rotateX(-3deg) scale(.982); filter: blur(0); animation-timing-function: cubic-bezier(.35,0,.25,1) }
+  86% { transform: translate3d(1px,-1px,var(--z)) rotateZ(-.7deg) scale(1.004) }
+  100% { opacity: 1; transform: translateZ(var(--z)); filter: blur(0) }
+}
+/* lock-in: shockwave and sparks the instant the envelope seats */
+.s5-shock { position: absolute; inset: 0; border-radius: 26%; border: 2px solid rgba(160,255,200,.85); opacity: 0; pointer-events: none; animation: s5Shock 1s cubic-bezier(.1,.7,.2,1) 2.12s both; }
+.s5-shock.k2 { border-width: 1px; animation-delay: 2.26s; animation-duration: 1.3s; }
+.is-day .s5-shock { border-color: rgba(30,150,90,.7); }
+@keyframes s5Shock { 0% { opacity: 0; transform: scale(.92) } 12% { opacity: 1 } 100% { opacity: 0; transform: scale(2.1); border-width: .5px } }
+.s5-sparks { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.s5-sparks i { position: absolute; left: -1px; top: -9px; width: 2px; height: 18px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(to bottom, rgba(255,255,255,0), #d9ffe6 60%, #fff); box-shadow: 0 0 8px rgba(140,255,190,.8);
+  animation: s5Spark .9s cubic-bezier(.12,.75,.25,1) calc(2.12s + var(--t)) both; }
+@keyframes s5Spark { 0% { opacity: 0; transform: rotate(var(--a)) translateY(-60px) scaleY(.2) } 18% { opacity: 1; transform: rotate(var(--a)) translateY(-78px) scaleY(1.2) } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scaleY(.3) } }
+.s3-flash { animation: s4Glow 1.2s ease-out 2.1s both !important; }
+.s3-sheen i { animation: s4Sheen 1.15s cubic-bezier(.45,0,.2,1) 2.2s both !important; }
+/* a specular highlight that drifts against the sway, so the glass reads as glass */
+.s5-spec { position: absolute; inset: 0; border-radius: 24%; pointer-events: none; transform: translateZ(31px); opacity: 0; mix-blend-mode: soft-light;
+  background: radial-gradient(60% 45% at 30% 18%, rgba(255,255,255,.75), transparent 70%); animation: s5SpecIn .8s ease-out 2.3s both, s5Spec 7s ease-in-out 2.6s infinite; }
+@keyframes s5SpecIn { to { opacity: 1 } }
+@keyframes s5Spec { 0%, 100% { background-position: 0 0 } 30% { background-position: 18px 6px } 70% { background-position: -16px -4px } }
+.s5-spec { background-size: 140% 140%; }
+.s3-rig { animation: s4Sway 7s ease-in-out 2.7s infinite !important; }
+.s3-scene .s2-ring { animation-delay: 2.15s !important; } .s3-scene .s2-ring.r2 { animation-delay: 2.35s !important; }
+/* the name: letters rise on their own hinge, the tagline breathes out */
+.s2-word { perspective: 600px; }
+.s2-word span { display: inline-block; transform-origin: 50% 100%; animation: s5Ch .9s cubic-bezier(.16,1,.3,1) var(--d, 0ms) both !important; }
+@keyframes s5Ch { 0% { opacity: 0; transform: translateY(.45em) rotateX(-85deg); filter: blur(6px) } 60% { opacity: 1; filter: blur(0) } 100% { opacity: 1; transform: none; filter: blur(0) } }
+.s2-tag { animation: s5Tag 1.1s cubic-bezier(.16,1,.3,1) 2.6s both !important; }
+@keyframes s5Tag { from { opacity: 0; letter-spacing: .6em; filter: blur(4px) } to { opacity: .8; letter-spacing: .2em; filter: blur(0) } }
+.splash2.is-out .s5-cam { animation: s5Out .6s cubic-bezier(.6,0,.8,.2) both; }
+@keyframes s5Out { to { transform: translateZ(260px); opacity: 0; filter: blur(6px) } }
+.splash2.is-out .s5-rays { animation: s5RaysOut .5s ease-in both; } @keyframes s5RaysOut { to { opacity: 0; transform: scale(1.3) } }
+/* warm opens: the same story, told in a second */
+.splash2.is-quick .s5-cam { animation-duration: 1.6s; }
+.splash2.is-quick .s3-tile, .splash2.is-quick .s3-shadow { animation-duration: .85s !important; animation-delay: 0s !important; }
+.splash2.is-quick .s3-c, .splash2.is-quick .s3-c-back { animation-duration: .8s !important; animation-delay: .22s !important; }
+.splash2.is-quick .s3-env { animation-duration: .8s !important; animation-delay: .42s !important; }
+.splash2.is-quick .s5-dust i, .splash2.is-quick .s5-floor { animation-delay: .5s; }
+.splash2.is-quick .s5-shock, .splash2.is-quick .s3-flash { animation-delay: .98s !important; } .splash2.is-quick .s5-shock.k2 { animation-delay: 1.08s !important; }
+.splash2.is-quick .s5-sparks i { animation-delay: calc(.98s + var(--t)); }
+.splash2.is-quick .s3-sheen i { animation-delay: 1s !important; animation-duration: .8s !important; }
+.splash2.is-quick .s5-spec { animation-delay: 1.1s, 1.3s; } .splash2.is-quick .s3-rig { animation-delay: 1.3s !important; }
+.splash2.is-quick .s5-rays { animation-delay: .9s, .9s; }
+.splash2.is-quick .s2-tag { animation-delay: 1s !important; }
+/* weak phones: keep the story, drop the expensive bits */
+[data-lite] .s5-rays, [data-lite] .s5-dust, [data-lite] .s5-sparks, [data-lite] .s5-spec, [data-lite] .s5-shock.k2 { display: none; }
+[data-lite] .s3-tile, [data-lite] .s3-c, [data-lite] .s3-env { filter: none !important; }
+@media (prefers-reduced-motion: reduce) { .s5-cam, .s5-rays { animation: none !important; } }
