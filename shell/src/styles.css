@@ -1142,3 +1142,13 @@ html[lang=en] .work, html[lang=en] .work *, html[lang=zh-CN] .work, html[lang=zh
 @keyframes envFlap { 0% { transform: scaleY(-.85); filter: brightness(.9) } 55% { transform: scaleY(-.6); filter: brightness(.92) } 74% { transform: scaleY(.15) } 86% { transform: scaleY(1.04); filter: brightness(1) } 100% { transform: scaleY(1) } }
 .splash2.is-quick .env3-flap { animation-duration: .8s; animation-delay: .42s; }
 [data-lite] .env3 { filter: drop-shadow(-2px 5px 4px rgba(0,0,0,.35)); }
+/* the send, minimized: a glass pill above the tab bar */
+.send-pill { background: color-mix(in srgb, var(--surface) 82%, transparent); border: 1px solid color-mix(in srgb, var(--on) 10%, transparent); box-shadow: 0 10px 30px rgba(0,0,0,.28); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); color: var(--on); }
+.send-pill.is-fail { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.send-pill.is-done { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+[data-lite] .send-pill { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); }
+/* the in-app dynamic island for new mail */
+.island { background: #0b0d0c; color: #fff; box-shadow: 0 14px 40px rgba(0,0,0,.42), inset 0 0 0 1px rgba(255,255,255,.07); will-change: width, height, transform; }
+.isl-dot { width: 7px; height: 7px; border-radius: 9px; background: #2fbf71; box-shadow: 0 0 0 0 rgba(47,191,113,.7); animation: islPulse 1.4s ease-out infinite; }
+@keyframes islPulse { 0% { box-shadow: 0 0 0 0 rgba(47,191,113,.6) } 100% { box-shadow: 0 0 0 9px rgba(47,191,113,0) } }
+.drf-badge { position: absolute; top: 2px; inset-inline-end: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 9px; background: var(--accent); color: var(--accent-on, #fff); font-size: 10px; font-weight: 800; line-height: 16px; text-align: center; }

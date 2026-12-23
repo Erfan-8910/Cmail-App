@@ -16,6 +16,9 @@ import { Composer } from './mail/Composer'
 import { PlayerHost } from './mail/Player'
 import { usePrefs } from './prefs'
 import { LockScreen, autolockMin } from './mail/LockScreen'
+import { SendHost } from './mail/SendHost'
+import { Island } from './mail/Island'
+import { listDrafts } from './drafts'
 import { FolderManager } from './mail/FolderManager'
 import { AccountPanel, CreateAddress, AddrMenu } from './mail/AccountPanel'
 import { ShareIsland, FrozenRoom } from './mail/Guest'
@@ -55,7 +58,9 @@ function Shell({ frozen0, page, sub, setSub, seen, open, setOpen, draft, setDraf
   const [fm, setFm] = useState(false)
   const [create, setCreate] = useState(false)
   const [acct, setAcct] = useState(false)
-  const [locked, setLocked] = useState(false)
+  const [locked, setLockedRaw] = useState(() => localStorage.getItem('cmail_locked') === '1')
+  // the lock lives on this phone: the session on the server stays open, so alerts keep arriving (privately) while locked
+  const setLocked = (v: boolean) => { if (v) localStorage.setItem('cmail_locked', '1'); else localStorage.removeItem('cmail_locked'); setLockedRaw(v) }
   if ((import.meta as any).env?.DEV) (window as any).__S = { ...S, setSub, setDrawer, setSwitcher, setOpen, setDraft }
   const Sref = useRef(S); Sref.current = S
   ;(window as any).__cmailGuest = S.isShare
@@ -69,22 +74,13 @@ function Shell({ frozen0, page, sub, setSub, seen, open, setOpen, draft, setDraf
     return () => window.removeEventListener('cmail:share-frozen', fz)
   }, [S.isShare])
   const guestOut = useCallback((ended?: boolean) => { if (ended) toast(t('shareEnded')); S.signOut() }, [S.signOut])
-  // Android 13+: notifications need the user's yes — asked once, the first time the inbox opens
-  useEffect(() => {
-    const st = native.state()
-    if (st.notify && !st.notifGranted && !localStorage.getItem('cmail_asked_notif')) {
-      localStorage.setItem('cmail_asked_notif', '1')
-      setTimeout(() => native.askNotify(), 1800)
-    }
-  }, [])
+  // notifications and battery: asked only when the user turns alerts on in Settings, never on arrival
   const lockMode = useRef<'totp' | 'password'>('password')
   const lockedRef = useRef(false); lockedRef.current = locked
-  // once: ask Android to let the closed app keep checking mail (the system shows its own yes/no)
-  useEffect(() => { const s = native.state(); if (s.batteryOk === false && s.notify && !localStorage.getItem('cmail_bat_asked')) { const tm = setTimeout(() => { localStorage.setItem('cmail_bat_asked', '1'); native.askBattery() }, 6000); return () => clearTimeout(tm) } }, [])
   // the app locks itself after the time you chose in the background, and whenever the panel says the session is locked
   useEffect(() => {
     let hiddenAt = Number(localStorage.getItem('cmail_bg_at') || 0)
-    const lockNow = () => { api.post('/api/auth/lock').catch(() => {}); setLocked(true) }
+    const lockNow = () => setLocked(true)
     const away = () => { if (!hiddenAt) { hiddenAt = Date.now(); localStorage.setItem('cmail_bg_at', String(hiddenAt)) } }
     const back = () => {
       const m = autolockMin()
@@ -121,14 +117,14 @@ function Shell({ frozen0, page, sub, setSub, seen, open, setOpen, draft, setDraf
             const who = m.from_name || m.from_addr
             // the phone decides: in front it stays quiet (the toast says it), behind another app it rings
             native.notifyMail({ ...m, address: m.address || '' })
-            if (!lockedRef.current) toast(who, { description: m.subject || '(no subject)', action: { label: t('openMail'), onAction: () => setOpen(m.id) } } as any)
-            native.haptic('ok'); Sref.current.bump(); Sref.current.reloadAddresses()
+            if (!lockedRef.current && !document.hidden) window.dispatchEvent(new CustomEvent('cmail:island', { detail: { ...m, from_name: m.from_name || who } }))
+            Sref.current.bump(); Sref.current.reloadAddresses()
           }
           last = Math.max(last, m.received_at); native.setLastSeen(last)
         }
       } catch { /* quiet */ }
     }
-    tick(); const iv = setInterval(tick, 10000)
+    tick(); const iv = setInterval(tick, 7000)
     const vis = () => { if (!document.hidden) tick() }
     document.addEventListener('visibilitychange', vis)
     const res = () => tick(); window.addEventListener('cmail:resume', res)
@@ -210,7 +206,9 @@ function Shell({ frozen0, page, sub, setSub, seen, open, setOpen, draft, setDraf
       )}
 
       {open && <Reader id={open} ids={(window as any).__cmailIds ?? []} close={() => setOpen(null)} open={setOpen} />}
-      {draft && <Composer draft={draft} close={() => setDraft(null)} />}
+      {draft && <Composer key={draft.id || 'new'} draft={draft} close={() => setDraft(null)} />}
+      <SendHost openDraft={(id) => { const d = listDrafts().find((x) => x.id === id); if (d) setDraft({ id: d.id, from: d.from, to: d.to, cc: d.cc, bcc: d.bcc, subject: d.subject, body: d.body }) }} />
+      {!locked && <Island onOpen={(id) => { setDraft(null); setOpen(id) }} />}
       <PlayerHost />
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} page={page} onFolders={() => { setDrawer(false); setFm(true) }} onCompose={() => { setDrawer(false); if (!S.sendReady) toast(t('sendLockedToast')); else setDraft({}) }} />

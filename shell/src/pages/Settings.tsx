@@ -104,9 +104,9 @@ function AppSec() {
     <>
       <Card title={T('اعلان نامه‌ی تازه', 'New-mail alerts')} sub={T('حتی وقتی برنامه بسته است، نامه‌ی تازه خبر داده می‌شود.', 'New mail is announced even when the app is closed.')}>
         <Line title={T('اعلان‌ها', 'Alerts')}>
-          <Toggle on={st.notify} onChange={async (v) => {
+          <Toggle on={st.notify && st.notifGranted} onChange={async (v) => {
             if (v && !st.notifGranted) { const g = await native.askNotify(); if (!g) { toast(t('notifDeniedToast')); refresh(); return } }
-            set('notify', v); if (v) setHealth(true)
+            set('notify', v); if (v) { setHealth(true); if (!native.state().batteryOk) setTimeout(() => native.askBattery(), 700) }
           }} />
         </Line>
         <Line title={T('گزارش وضعیت اعلان', 'Alert health report')} desc={T('همه‌ی حلقه‌های زنجیره‌ی اعلان، زنده', 'Every link of the alert chain, live')}><Btn size="sm" onClick={() => setHealth(true)}><Icon i={Notification03Icon} className="size-4" />{T('بررسی', 'Check')}</Btn></Line>
@@ -115,7 +115,7 @@ function AppSec() {
         </Line>
         <p className="px-4 pb-1 text-[12px] leading-6 text-[var(--muted)]">{T('🔒 وقتی قفل خودکار روشن باشد، اعلان فقط می‌گوید «شما N پیام تازه دارید»؛ جزئیات بعد از باز کردن قفل.', '🔒 With auto-lock on, alerts only say “You have N new messages”; details after you unlock.')}</p>
         <Line title={T('اعلان آنی', 'Instant alerts')} desc={T('هر ۲۰ ثانیه، حتی با برنامه‌ی بسته؛ یک اعلان کوچک ثابت نشان می‌دهد', 'Every 20 seconds, even when closed; shows a small ongoing notice')}>
-          <Toggle on={!!st.instant} onChange={async (v) => {
+          <Toggle on={!!st.instant && st.notifGranted} onChange={async (v) => {
             if (v && !st.notifGranted) { const g = await native.askNotify(); if (!g) { toast(t('notifDeniedToast')); refresh(); return } }
             if (v && !st.notify) set('notify', true)
             set('instant', v); native.haptic('ok'); toast(v ? (T('اعلان آنی روشن شد', 'Instant alerts on')) : (T('اعلان آنی خاموش شد', 'Instant alerts off')))
@@ -309,7 +309,7 @@ function Notifs() {
     <Card title={t('notifCardTitle')} sub={t('notifCardD')}>
       <Line title={t('notifToggleT')} desc={t('notifToggleD')}>
         <Toggle on={on} onChange={async (v) => {
-          if (v) { const g = st.notifGranted || (await native.askNotify()); if (!g) { toast(t('notifDeniedToast')); setSt(native.state()); return } native.set('notify', true); toast(t('notifEnabledToast')) }
+          if (v) { const g = st.notifGranted || (await native.askNotify()); if (!g) { toast(t('notifDeniedToast')); setSt(native.state()); return } native.set('notify', true); toast(t('notifEnabledToast')); if (!native.state().batteryOk) setTimeout(() => native.askBattery(), 700) }
           else { native.set('notify', false); toast(t('notifDisabledToast')) }
           setSt(native.state())
         }} />

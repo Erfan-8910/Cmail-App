@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
         permCbId?.let { id -> js(app, "window.__nativeCb && window.__nativeCb('$id', '{\"granted\":$granted}')") }
         permCbId = null
         if (classicPerm) { classicPerm = false; classic?.let { js(it, "window.__cmailPerm && window.__cmailPerm('${if (granted) "granted" else "denied"}')") } }
-        if (granted) { Prefs.setNotify(this, true); Notifier.schedule(this) }
+        if (granted) { Prefs.setNotify(this, true); Notifier.schedule(this); InstantWatch.start(this); Heartbeat.schedule(this, 5_000L) }
     }
 
     /** The phone's own day/night, straight from the system (the WebView's prefers-color-scheme follows the app theme, not the phone). */

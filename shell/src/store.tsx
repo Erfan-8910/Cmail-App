@@ -34,7 +34,7 @@ type Store = {
   openDrawer: () => void
   openSwitcher: () => void
 }
-export type Draft = { to?: string; cc?: string; subject?: string; body?: string; from?: string; reply?: boolean }
+export type Draft = { id?: string; to?: string; bcc?: string; cc?: string; subject?: string; body?: string; from?: string; reply?: boolean }
 
 const Ctx = createContext<Store>(null as any)
 export const useStore = () => useContext(Ctx)
@@ -95,7 +95,7 @@ export function StoreProvider({ user: u0, status, children, onSignedOut, nav }: 
     const list: string[] = fine?.length ? fine : Array.isArray(sh.perms) ? sh.perms : String(sh.perms ?? 'read').split(',')
     return list.map((x: string) => x.trim()).includes(p)
   }, [isShare, user])
-  const signOut = useCallback(async () => { try { await api.post('/api/auth/logout') } catch { /* */ } try { localStorage.removeItem('cmail_list_cache_v1') } catch { /* */ } onSignedOut() }, [onSignedOut])
+  const signOut = useCallback(async () => { try { await api.post('/api/auth/logout') } catch { /* */ } try { localStorage.removeItem('cmail_list_cache_v1'); localStorage.removeItem('cmail_locked') } catch { /* */ } onSignedOut() }, [onSignedOut])
 
   const value = useMemo<Store>(() => ({
     user, setUser, isAdmin, isShare, can, addresses, reloadAddresses, cur, setCur,

@@ -78,7 +78,7 @@ The check happens twice: while you type the address, and every time the app open
 | 📄 **A letter is a page** | HTML mail renders sanitized in a sandboxed frame that grows to its full height, `cid:` pictures sit where the sender put them, and **Print / PDF** builds the same textured letterhead and stamp the web panel does. |
 | 🔄 **Swipe between accounts** | Like Gmail: swipe up or down on your picture at the top of the inbox to hop to the next or previous mailbox. A tap still opens the full account list. |
 | ✅ **Only what really happened** | Delete, move, star, mark read, add: the app waits for your panel to confirm before it shows the change. Until then the row stays put, dimmed with a soft shimmer, and if the panel refuses, you see why. |
-| ✍️ **Compose with progress** | From any of your addresses, attachments with a live upload ring, drafts that survive a back-press. |
+| ✍️ **Compose with progress** | From any of your addresses, attachments with a live upload ring you can minimize, and drafts kept on your phone only, one tap away from the pencil at the top. |
 
 ## 🔔 Alerts that arrive the moment mail does
 | | |

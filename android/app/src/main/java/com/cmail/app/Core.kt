@@ -333,6 +333,7 @@ class MailWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
 /** Instant alerts: a quiet foreground watcher that looks every 20 seconds, so new mail rings the moment it lands. */
 class InstantWatch : android.app.Service() {
     private var th: Thread? = null
+    private var wl: android.os.PowerManager.WakeLock? = null
     @Volatile private var run = true
     override fun onBind(i: android.content.Intent?) = null
     override fun onStartCommand(i: android.content.Intent?, f: Int, id: Int): Int {
@@ -344,6 +345,9 @@ class InstantWatch : android.app.Service() {
             .setContentText(if (Prefs.lang(this) == "zh") "新邮件一到即刻提醒" else if (Prefs.lang(this) == "en") "New mail rings the moment it lands" else "نامه‌ی تازه همان لحظه اعلان می‌شود").setOngoing(true).setContentIntent(open).build()
         if (android.os.Build.VERSION.SDK_INT >= 34) startForeground(77, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING) else startForeground(77, n)
         running = true
+        // with the screen off the CPU sleeps and a plain sleep() would stall for many minutes: the watcher keeps a
+        // light partial wake lock, so the 20-second look really happens (the user chose instant alerts)
+        if (wl == null) try { wl = (getSystemService(android.os.PowerManager::class.java)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "cmail:watch").apply { setReferenceCounted(false); acquire() } } catch (_: Throwable) {}
         if (th == null) {
             run = true
             th = Thread {
@@ -356,10 +360,10 @@ class InstantWatch : android.app.Service() {
         return START_STICKY
     }
     override fun onTaskRemoved(rootIntent: android.content.Intent?) { Heartbeat.schedule(applicationContext, 3_000L); super.onTaskRemoved(rootIntent) }
-    override fun onDestroy() { running = false; run = false; th?.interrupt(); th = null; Heartbeat.schedule(applicationContext, 60_000L); super.onDestroy() }
+    override fun onDestroy() { running = false; run = false; th?.interrupt(); th = null; try { wl?.release() } catch (_: Throwable) {}; wl = null; Heartbeat.schedule(applicationContext, 60_000L); super.onDestroy() }
     companion object {
         @Volatile var running = false
-        fun start(c: Context) { try { if (Prefs.instant(c) && Prefs.notify(c)) c.startForegroundService(android.content.Intent(c, InstantWatch::class.java)) } catch (_: Throwable) {} }
+        fun start(c: Context) { try { if (Prefs.instant(c) && Prefs.notify(c) && Notifier.granted(c)) c.startForegroundService(android.content.Intent(c, InstantWatch::class.java)) } catch (_: Throwable) {} }
         fun stop(c: Context) { try { c.stopService(android.content.Intent(c, InstantWatch::class.java)) } catch (_: Throwable) {} }
     }
 }
@@ -383,7 +387,10 @@ class Heartbeat : android.content.BroadcastReceiver() {
                 val am = c.getSystemService(android.app.AlarmManager::class.java)
                 val pi = android.app.PendingIntent.getBroadcast(c, 7070, android.content.Intent(c, Heartbeat::class.java), android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
                 if (!Prefs.notify(c)) { am.cancel(pi); return }
-                am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + inMs, pi)
+                val at = android.os.SystemClock.elapsedRealtime() + inMs
+                // an exact beat (when Android allows it) may also restart the watcher from the background
+                if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi)
+                else am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi)
             } catch (_: Throwable) {}
         }
     }

@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Attachment01Icon, Cancel01Icon, Delete02Icon, LockIcon, MailSend01Icon, Note01Icon, PencilEdit02Icon, File01Icon, ArrowDown01Icon, ArrowUp01Icon } from '@hugeicons/core-free-icons'
+import { Attachment01Icon, Cancel01Icon, Delete02Icon, LockIcon, MailSend01Icon, Note01Icon, PencilEdit02Icon, File01Icon, ArrowDown01Icon, ArrowUp01Icon, FloppyDiskIcon } from '@hugeicons/core-free-icons'
 import { gsap } from 'gsap'
 import { api } from '../api'
 import { t } from '../i18n'
 import { err } from '../err'
 import { native } from '../native'
 import { useStore, type Draft } from '../store'
-import { Avatar, Btn, Confirm, Field, Icon, Sheet, num, size as fmtBytes, toast, Chip, Spinner } from '../ui'
+import { Avatar, Btn, Confirm, Field, Icon, Sheet, num, size as fmtBytes, toast, Chip, Spinner, T } from '../ui'
+import { saveDraft, deleteDraft, newDraftId } from '../drafts'
+import { setSend, getSend } from '../upload'
 
 const MAXB64 = 26666668
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -22,20 +24,21 @@ function LineIn({ label, children, end }: { label: string; children: any; end?: 
 
 export function Composer({ draft, close }: { draft: Draft; close: () => void }) {
   const S = useStore()
-  const saved = (() => { try { return JSON.parse(localStorage.getItem('cmail_draft') || 'null') } catch { return null } })()
-  const useSaved = !draft.to && !draft.subject && saved
-  const [from, setFrom] = useState(draft.from || (useSaved ? saved.from : '') || S.cur)
-  const [to, setTo] = useState(draft.to ?? (useSaved ? saved.to : '') ?? '')
-  const [cc, setCc] = useState(useSaved ? saved.cc ?? '' : draft.cc ?? '')
-  const [bcc, setBcc] = useState(useSaved ? saved.bcc ?? '' : '')
-  const [showCc, setShowCc] = useState(!!(cc || bcc))
-  const [subject, setSubject] = useState(draft.subject ?? (useSaved ? saved.subject : '') ?? '')
-  const [body, setBody] = useState(draft.body ?? (useSaved ? saved.body : '') ?? '')
+  const draftId = useRef(draft.id || newDraftId())
+  const [from, setFrom] = useState(draft.from || S.cur)
+  const [to, setTo] = useState(draft.to ?? '')
+  const [cc, setCc] = useState(draft.cc ?? '')
+  const [bcc, setBcc] = useState(draft.bcc ?? '')
+  const [showCc, setShowCc] = useState(!!(draft.cc || draft.bcc))
+  const [subject, setSubject] = useState(draft.subject ?? '')
+  const [body, setBody] = useState(draft.body ?? '')
   const [atts, setAtts] = useState<Att[]>([])
   const [info, setInfo] = useState(sendable)
   const [identity, setIdentity] = useState('')
   const [errs, setErrs] = useState<{ from?: string; to?: string; gen?: string }>({})
-  const [note, setNote] = useState(useSaved ? t('draftRestored') : '')
+  const [note, setNote] = useState(draft.id ? t('draftRestored') : '')
+  const gone = useRef(false) // minimized away while the send goes on
+  const sentOk = useRef(false)
   const [tpl, setTpl] = useState(false)
   const [templates, setTemplates] = useState<any[]>([])
   const [tplName, setTplName] = useState('')
@@ -55,10 +58,18 @@ export function Composer({ draft, close }: { draft: Draft; close: () => void }) 
     api.get('/api/emails/templates').then((r) => setTemplates(r.templates ?? [])).catch(() => {})
   }, [])
   useEffect(() => {
-    const tm = setTimeout(() => { if (to || subject || body) { localStorage.setItem('cmail_draft', JSON.stringify({ from, to, subject, body, cc, bcc, at: Date.now() })); setNote(t('draftSaved')) } }, 500)
+    const tm = setTimeout(() => { if (sentOk.current) return; if (hasContent()) { saveDraft({ id: draftId.current, from, to, subject, body, cc, bcc, at: Date.now() }); setNote(t('draftSaved')) } }, 500)
     return () => clearTimeout(tm)
   }, [from, to, subject, body, cc, bcc])
 
+  const hasContent = () => !!(to.trim() || subject.trim() || (body.trim() && body.trim() !== (sigs?.[from] || '').trim()))
+  const leave = () => { if (!sentOk.current && hasContent()) { saveDraft({ id: draftId.current, from, to, subject, body, cc, bcc, at: Date.now() }); toast(T('در پیش‌نویس‌ها ماند', 'Kept in drafts', '已存入草稿')) } close() }
+  const saveNow = () => { if (!hasContent()) { toast(T('چیزی برای ذخیره نیست', 'Nothing to save yet', '还没有可保存的内容')); return } saveDraft({ id: draftId.current, from, to, subject, body, cc, bcc, at: Date.now() }); native.haptic('ok'); toast(T('پیش‌نویس روی همین گوشی ذخیره شد', 'Draft saved on this phone', '草稿已保存在本机')); close() }
+  // the upload card's minimize: the composer steps aside, the send keeps going
+  useEffect(() => { const m = () => { if (getSend() && !gone.current) { gone.current = true; close() } }; window.addEventListener('cmail:send-min', m); return () => window.removeEventListener('cmail:send-min', m) }, [])
+  // leaving by any road (back gesture, drawer, a notification) keeps what was written
+  const latest = useRef({ from, to, subject, body, cc, bcc }); latest.current = { from, to, subject, body, cc, bcc }
+  useEffect(() => () => { const v = latest.current; if (!sentOk.current && (v.to.trim() || v.subject.trim() || (v.body.trim() && v.body.trim() !== (sigs?.[v.from] || '').trim()))) saveDraft({ id: draftId.current, ...v, at: Date.now() }) }, [])
   useLayoutEffect(grow, [body])
   useEffect(() => { addEventListener('resize', grow); return () => removeEventListener('resize', grow) }, [])
   const domainOf = (addr?: string) => (addr || '').split('@')[1]?.toLowerCase() || ''
@@ -102,35 +113,38 @@ export function Composer({ draft, close }: { draft: Draft; close: () => void }) 
         ...(showCc && cc.trim() ? { cc: cc.trim() } : {}), ...(showCc && bcc.trim() ? { bcc: bcc.trim() } : {}),
         attachments: atts.map(({ filename, content_type, content_b64 }) => ({ filename, content_type, content_b64 })),
       }
-    setProg({ stage: 'prep', sent: 0, total: 0 })
+    const base = { files: atts.length, subject, draftId: draftId.current }
+    setSend({ ...base, stage: 'prep', sent: 0, total: 0 })
     await new Promise((r) => setTimeout(r, 160))
     try {
       const t0 = performance.now()
       await api.upload('/api/emails/send', payload, (sent, total) => {
-        setProg((p) => p && p.stage !== 'done' ? { stage: sent >= total ? 'deliver' : 'up', sent, total, rate: sent / Math.max(0.2, (performance.now() - t0) / 1000) } : p)
+        setSend((p) => p && p.stage !== 'done' ? { ...p, stage: sent >= total ? 'deliver' : 'up', sent, total, rate: sent / Math.max(0.2, (performance.now() - t0) / 1000) } : p)
       })
-      setProg({ stage: 'done', sent: 1, total: 1 })
-      localStorage.removeItem('cmail_draft'); native.haptic('ok')
+      sentOk.current = true; deleteDraft(draftId.current)
+      setSend((p) => ({ ...(p || base), stage: 'done', sent: 1, total: 1 }))
+      native.haptic('ok')
       await new Promise((r) => setTimeout(r, 900))
     } catch (x: any) {
-      setProg({ stage: 'fail', sent: 0, total: 0, err: err(x) })
+      saveDraft({ id: draftId.current, from, to, subject, body, cc, bcc, at: Date.now() })
+      setSend((p) => ({ ...(p || base), stage: 'fail', sent: 0, total: 0, err: err(x) }))
       if (x?.code === 'domain_not_sending') setErrs({ from: err(x) }); else setErrs({ gen: err(x) })
       native.haptic('heavy'); throw x
     }
   }
-  const [prog, setProg] = useState<null | { stage: 'prep' | 'up' | 'deliver' | 'done' | 'fail'; sent: number; total: number; rate?: number; err?: string }>(null)
 
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => { gsap.fromTo(root.current, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.24, ease: 'power2.out', clearProps: 'transform' }) }, [])
   const [busy, setBusy] = useState(false)
-  const quickSend = async () => { if (busy) return; setBusy(true); try { await send(); toast(atts.length ? t('attachSent', { n: num(atts.length) }) : t('saved')); S.bump(); close() } catch { /* shown inline */ } setBusy(false) }
+  const quickSend = async () => { if (busy) return; setBusy(true); try { await send(); if (!gone.current) toast(atts.length ? t('attachSent', { n: num(atts.length) }) : t('saved')); S.bump(); if (!gone.current) close() } catch { /* shown inline */ } setBusy(false) }
   const inCls = 'w-full bg-transparent py-3 text-[15.5px] text-[var(--on)] outline-none placeholder:text-[var(--muted)]'
   return (
     <div ref={root} className="g-page fixed inset-0 z-40 flex flex-col">
       <div className="safe-top g-appbar flex shrink-0 items-center gap-0.5 px-1.5 pb-1">
-        <button className="g-icon" title={t('cancel')} onClick={close}><Icon i={Cancel01Icon} className="size-[22px]" /></button>
+        <button className="g-icon" title={t('cancel')} onClick={leave}><Icon i={Cancel01Icon} className="size-[22px]" /></button>
         <h2 className="flex-1 px-1 text-[18px] font-medium">{t('composeTitle')}</h2>
         <span className="px-1 text-[11px] text-[var(--muted)]">{note}</span>
+        <button className="g-icon" title={T('ذخیره در پیش‌نویس', 'Save draft', '存草稿')} onClick={saveNow}><Icon i={FloppyDiskIcon} className="size-[21px]" /></button>
         <button className="g-icon" title={t('attachAdd')} onClick={() => file.current?.click()}><Icon i={Attachment01Icon} className="size-[21px]" /></button>
         <button className="g-icon text-[var(--accent)]" title={t('send')} onClick={quickSend}>{busy ? <Spinner className="size-5" /> : <Icon i={MailSend01Icon} className="size-[22px]" />}</button>
         <button className="g-icon" title="⋮" onClick={() => setTpl(true)}><Icon i={Note01Icon} className="size-[21px]" /></button>
@@ -187,7 +201,6 @@ export function Composer({ draft, close }: { draft: Draft; close: () => void }) 
         </div>
       </div>
 
-      {prog && <SendProgress p={prog} files={atts.length} onClose={() => setProg(null)} />}
       <Sheet open={fromOpen} onClose={() => setFromOpen(false)} title={t('from')}>
         {S.addresses.map((a) => {
           const ok = canSend(a)
@@ -208,54 +221,9 @@ export function Composer({ draft, close }: { draft: Draft; close: () => void }) 
         <Field label={t('tplName')} value={tplName} onChange={setTplName} />
         <Btn kind="primary" disabled={!body.trim()} onClick={() => api.put('/api/emails/templates', { name: tplName.trim() || `${t('tplTitle')} ${templates.length + 1}`, subject, body }).then((r) => { setTemplates(r.templates ?? []); setTplName(''); toast(t('tplSaved')) }).catch((e) => toast(err(e)))}>{t('tplSave')}</Btn>
       </Sheet>
-      <Confirm open={discard} title={t('discardDraft')} yes={t('yes')} onNo={() => setDiscard(false)} onYes={() => { setDiscard(false); setTo(''); setSubject(''); setBody(''); setAtts([]); setCc(''); setBcc(''); localStorage.removeItem('cmail_draft'); setNote(t('draftDiscarded')) }} />
+      <Confirm open={discard} title={t('discardDraft')} yes={t('yes')} onNo={() => setDiscard(false)} onYes={() => { setDiscard(false); setTo(''); setSubject(''); setBody(''); setAtts([]); setCc(''); setBcc(''); deleteDraft(draftId.current); draftId.current = newDraftId(); setNote(t('draftDiscarded')) }} />
     </div>
   )
 }
 
 
-/** The send in motion: preparing, uploading with live bytes and speed, handing to the provider, sent. */
-function SendProgress({ p, files, onClose }: { p: { stage: string; sent: number; total: number; rate?: number; err?: string }; files: number; onClose: () => void }) {
-  const ring = useRef<SVGCircleElement>(null)
-  const box = useRef<HTMLDivElement>(null)
-  const pct = p.stage === 'done' || p.stage === 'deliver' ? 100 : p.stage === 'up' && p.total ? Math.round((p.sent / p.total) * 100) : p.stage === 'prep' ? 2 : 0
-  const C = 2 * Math.PI * 52
-  useEffect(() => { gsap.fromTo(box.current, { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: 'back.out(1.6)' }) }, [])
-  useEffect(() => { if (ring.current) gsap.to(ring.current, { strokeDashoffset: C * (1 - pct / 100), duration: 0.35, ease: 'power2.out' }) }, [pct])
-  useEffect(() => { if (p.stage === 'done') gsap.fromTo(box.current!.querySelector('.ok-ic'), { scale: 0, rotate: -40 }, { scale: 1, rotate: 0, duration: 0.5, ease: 'back.out(2.2)' }) }, [p.stage])
-  const steps: [string, string][] = [['prep', t('sendStPrep')], ['up', t('sendStUp')], ['deliver', t('sendStDeliver')], ['done', t('sendStDone')]]
-  const idx = Math.max(0, steps.findIndex((s) => s[0] === p.stage))
-  return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/55 px-8">
-      <div ref={box} className="send-card w-full max-w-sm rounded-[30px] p-6 text-center">
-        <div className="relative mx-auto size-[132px]">
-          <svg viewBox="0 0 120 120" className="size-full -rotate-90">
-            <circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-2)" strokeWidth="9" />
-            <circle ref={ring} cx="60" cy="60" r="52" fill="none" stroke={p.stage === 'fail' ? 'var(--danger)' : 'url(#sg)'} strokeWidth="9" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C} />
-            <defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stopColor="#2fbf71" /><stop offset="1" stopColor="#38e1b0" /></linearGradient></defs>
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            {p.stage === 'done' ? <span className="ok-ic text-[46px] text-[var(--accent)]">✓</span>
-              : p.stage === 'fail' ? <span className="text-[40px] text-[var(--danger)]">!</span>
-                : p.stage === 'deliver' ? <><Spinner className="size-7 text-[var(--accent)]" /><span className="pt-1 text-[11px] text-[var(--muted)]">{t('sendStDeliver')}</span></>
-                  : <><b className="text-[30px] tabular-nums">{num(pct)}<span className="text-[16px]">٪</span></b><span className="text-[11px] text-[var(--muted)]">{t('sendStUp')}</span></>}
-          </div>
-        </div>
-        <h3 className="pt-4 text-[18px] font-bold">{p.stage === 'done' ? t('sendStDone') : p.stage === 'fail' ? t('sendFailed') : t('sending')}</h3>
-        {p.stage === 'up' && p.total > 0 && <p className="pt-1 text-[12.5px] text-[var(--muted)]" dir="ltr">{fmtBytes(p.sent)} / {fmtBytes(p.total)}{p.rate ? ` · ${fmtBytes(p.rate)}/s` : ''}</p>}
-        {files > 0 && p.stage !== 'fail' && <p className="pt-1 text-[12px] text-[var(--muted)]">{t('sendFiles', { n: num(files) })}</p>}
-        {p.err && <p className="pt-2 text-[13px] leading-6 text-[var(--danger)]">{p.err}</p>}
-        {p.stage !== 'fail' ? (
-          <div className="flex items-center justify-between gap-1 pt-5">
-            {steps.map(([k, l], i) => (
-              <div key={k} className="flex flex-1 flex-col items-center gap-1">
-                <span className={`h-1.5 w-full rounded-full transition-colors duration-300 ${i <= idx ? 'bg-[var(--accent)]' : 'bg-[var(--surface-2)]'}`} />
-                <span className={`text-[10.5px] ${i === idx ? 'font-bold text-[var(--on)]' : 'text-[var(--muted)]'}`}>{l}</span>
-              </div>
-            ))}
-          </div>
-        ) : <button className="g-outline mt-5 w-full" onClick={onClose}>{t('close')}</button>}
-      </div>
-    </div>
-  )
-}

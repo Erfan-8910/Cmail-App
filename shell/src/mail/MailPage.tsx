@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import {
   InboxIcon, Mail01Icon, SentIcon, StarIcon, StickyNote01Icon, Folder01Icon, PlusSignIcon, Search01Icon, Cancel01Icon,
@@ -16,6 +16,7 @@ import { Avatar, SenderAvatar, Btn, Chip, Confirm, Icon, Sheet, Tag, copyText, c
 import { FolderManager } from './FolderManager'
 import { AccountPanel, CreateAddress } from './AccountPanel'
 import { printLetter } from './print'
+import { DraftsSheet, useDraftCount } from './Drafts'
 
 export const FOLDER_COLORS: Record<string, string> = { amber: '#dcb567', mint: '#93c793', sky: '#8fb8d8', rose: '#dd9a9a', violet: '#b3a1d1' }
 const PAGE = 80
@@ -70,6 +71,9 @@ export function MailPage({ active }: { active: boolean }) {
   const [movePick, setMovePick] = useState<string[] | null>(null)
   const [shared, setShared] = useState<Set<string>>(new Set())
   const [flash, setFlash] = useState('')
+  const [fresh, setFresh] = useState<Set<string>>(new Set())
+  const [drafts, setDrafts] = useState(false)
+  const draftN = useDraftCount()
   const [compact, setCompact] = useState(false)
   const seq = useRef(0)
   const listRef = useRef<HTMLDivElement>(null)
@@ -99,9 +103,11 @@ export function MailPage({ active }: { active: boolean }) {
           const merged = [...next]
           gone.forEach((g) => { const at = old.indexOf(g); merged.splice(Math.min(at, merged.length), 0, { ...g, __gone: true } as any) })
           next = merged
-          setTimeout(() => setRows((o) => o.filter((x) => !(x as any).__gone)), 520)
+          setTimeout(() => setRows((o) => o.filter((x) => !(x as any).__gone)), 480)
         }
         if (silent && old[0] && page[0] && page[0].id !== old[0].id) { setFlash(page[0].id); setTimeout(() => setFlash(''), 1800) }
+        // only the letters that just arrived are new: they unfold into place, everything else stays still
+        if (old.length) { const had = new Set(old.map((x) => x.id)); const top = old[0]?.received_at ?? 0; const nw = page.filter((x) => !had.has(x.id) && x.received_at >= top).map((x) => x.id); if (nw.length) { setFresh(new Set(nw)); setTimeout(() => setFresh(new Set()), 1200) } }
         cache.set(key, { rows: next.filter((x: any) => !x.__gone), total: r.total ?? next.length, end: page.length < PAGE })
         if (cache.size > 24) cache.delete(cache.keys().next().value!)
         persist()
@@ -309,6 +315,7 @@ export function MailPage({ active }: { active: boolean }) {
             <button className="g-icon" title={t('navAddresses')} onClick={() => { native.haptic('tick'); S.openDrawer() }}><Icon i={Menu01Icon} className="size-[22px]" /></button>
             <button className="min-w-0 flex-1 truncate px-1 text-start text-[15.5px] text-[var(--muted)]" onClick={() => setSearching(true)}>{q || t('searchMail')}</button>
             {q && <button className="g-icon" onClick={() => setQ('')}><Icon i={Cancel01Icon} className="size-5" /></button>}
+            {can('compose') && <button className="g-icon relative !size-10" title={T('پیش‌نویس‌ها', 'Drafts', '草稿')} onClick={() => { native.haptic('tick'); setDrafts(true) }}><Icon i={PencilEdit02Icon} className="size-[19px]" />{draftN > 0 && <span className="drf-badge">{num(draftN > 9 ? '9+' : draftN)}</span>}</button>}
             <button className="g-icon !size-10" title={T('قفل فوری', 'Lock now')} onClick={() => { native.haptic('heavy'); window.dispatchEvent(new CustomEvent('cmail:lock')) }}><Icon i={LockIcon} className="size-[19px]" /></button>
             <AcctSwipe className="press relative rounded-full p-1" title={t('account')} aria-label={otherUnread ? `${t('account')} · ${num(otherUnread)} ${t('unread')}` : t('account')} onTap={() => { native.haptic('tick'); S.openSwitcher() }}>
               <Avatar key={current?.id || 'me'} name={current?.label || current?.address || S.user.username} colorBy={current?.address} size={34} />
@@ -323,10 +330,10 @@ export function MailPage({ active }: { active: boolean }) {
         <Spinner className="size-5" />
       </div>
 
+      {refreshing && <div className="pointer-events-none absolute inset-x-0 top-[calc(var(--sat,0px)+74px)] z-10 flex justify-center"><span className="flex size-10 items-center justify-center rounded-full bg-[var(--surface)] shadow-lg"><Spinner className="size-5" /></span></div>}
       <div ref={listRef} onScroll={onScroll} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
-        className="scroll safe-top h-full overflow-y-auto pb-40" style={{ overflowAnchor: 'none' }}>
+        className="scroll safe-top h-full overflow-y-auto pb-40" style={{ overflowAnchor: 'auto' }}>
         <div className={S.isShare ? 'h-[118px]' : 'h-[72px]'} />
-        {refreshing && <div className="flex justify-center py-2"><Spinner className="size-5" /></div>}
 
         {/* mailbox heading + filter chips (Gmail's "Primary" line) */}
         {current && (
@@ -367,7 +374,7 @@ export function MailPage({ active }: { active: boolean }) {
                     {visible.map((e, i) => (
                       <Fragment key={e.id}>
                       {P.sections && (() => { const g = dayGroup(e.received_at); return i === 0 || dayGroup(visible[i - 1].received_at) !== g ? <div className="ml-sec px-5 pt-3 pb-1.5 text-[12px] font-bold">{g}</div> : null })()}
-                      <Row key={e.id} e={e} folder={e.folder_id ? folders.find((f) => f.id === e.folder_id) : undefined} selected={sel.has(e.id)} selecting={selecting} flash={flash === e.id}
+                      <Row key={e.id} e={e} folder={e.folder_id ? folders.find((f) => f.id === e.folder_id) : undefined} selected={sel.has(e.id)} selecting={selecting} flash={flash === e.id} fresh={fresh.has(e.id)}
                         canStar={can('star')} canDelete={can('delete')}
                         onOpen={() => (selecting ? toggleSel(e.id) : S.openMail(e.id))}
                         onHold={() => { if (!bulkable) return; native.haptic('heavy'); toggleSel(e.id) }}
@@ -393,6 +400,7 @@ export function MailPage({ active }: { active: boolean }) {
         </div>
       )}
 
+      <DraftsSheet open={drafts} onClose={() => setDrafts(false)} onUse={(d) => { setDrafts(false); S.compose({ id: d.id, from: d.from, to: d.to, cc: d.cc, bcc: d.bcc, subject: d.subject, body: d.body }) }} />
       <Sheet open={searching} onClose={() => setSearching(false)} title={t('searchMail')}>
         <Field value={q} onChange={setQ} placeholder={t('searchHintShort')} start={<Icon i={Search01Icon} className="size-4" />} autoFocus />
         <p className="text-xs leading-6 opacity-60">{t('searchHint')}</p>
@@ -485,8 +493,8 @@ const swLabel = (a: SwipeAct, e: Email) => a === 'delete' ? t('delete') : a === 
 const boxIcon = (b: Box) => b === 'inbox' ? InboxIcon : b === 'unread' ? Mail01Icon : b === 'sent' ? SentIcon : b === 'starred' ? StarIcon : b === 'noted' ? StickyNote01Icon : b === 'att' ? Attachment01Icon : Folder01Icon
 const kindIcon = (e: Email) => /image/i.test((e as any).att_kind || '') ? Image01Icon : /audio/i.test((e as any).att_kind || '') ? MusicNote01Icon : File01Icon
 
-const Row = memo(function Row({ e, folder, selected, selecting, flash, canStar, canDelete, onOpen, onHold, onToggle, onStar, onMenu, onSwipe, P }: {
-  e: Email; folder?: Folder; selected: boolean; selecting: boolean; flash: boolean; canStar: boolean; canDelete: boolean
+const Row = memo(function Row({ e, folder, selected, selecting, flash, fresh, canStar, canDelete, onOpen, onHold, onToggle, onStar, onMenu, onSwipe, P }: {
+  e: Email; folder?: Folder; selected: boolean; selecting: boolean; flash: boolean; fresh?: boolean; canStar: boolean; canDelete: boolean
   onOpen: () => void; onHold: () => void; onToggle: () => void; onStar: () => void; onMenu: () => void; onSwipe: (a: SwipeAct) => void; P: Prefs
 }) {
   const actL = P.swipeL === 'delete' && !canDelete ? 'none' : P.swipeL, actR = P.swipeR === 'delete' && !canDelete ? 'none' : P.swipeR
@@ -496,6 +504,11 @@ const Row = memo(function Row({ e, folder, selected, selecting, flash, canStar, 
   const fg = useRef<HTMLDivElement>(null)
   const bg = useRef<HTMLDivElement>(null)
   const g = useRef({ x: 0, y: 0, dx: 0, mode: '' as '' | 'h' | 'v', hold: 0, held: false, raf: 0 })
+  const box = useRef<HTMLDivElement>(null)
+  const gone = !!(e as any).__gone
+  // a new letter unfolds from zero height, a removed one folds to zero — the rows around them glide, never jump
+  useLayoutEffect(() => { if (fresh && box.current) gsap.fromTo(box.current, { height: 0, opacity: 0 }, { height: 'auto', opacity: 1, duration: 0.45, ease: 'power3.out', clearProps: 'height,opacity' }) }, [])
+  useLayoutEffect(() => { if (gone && box.current) { const rtl = document.documentElement.dir === 'rtl'; gsap.to(box.current, { height: 0, opacity: 0, x: rtl ? 24 : -24, duration: 0.42, ease: 'power2.inOut' }) } }, [gone])
 
   // the swipe moves the row by transform only, on the compositor — no React state per frame
   const setX = (x: number) => {
@@ -528,7 +541,7 @@ const Row = memo(function Row({ e, folder, selected, selecting, flash, canStar, 
   }
 
   return (
-    <div data-row className={`relative overflow-hidden ${(e as any).__gone ? 'row-gone' : ''} ${(e as any).__pending ? 'row-pending' : ''}`} style={{ contain: 'layout paint' }}>
+    <div ref={box} data-row className={`relative overflow-hidden ${gone ? 'pointer-events-none' : ''} ${(e as any).__pending ? 'row-pending' : ''}`} style={{ contain: 'layout paint' }}>
       <div ref={bg} className="g-swipe absolute inset-0 flex items-center justify-between px-6 opacity-0" dir="ltr">
         <span className={`sw-read sw-${actR} flex items-center gap-2 text-[13px] font-bold`}>{swIcon(actR, e) && <Icon i={swIcon(actR, e)} className="size-6" />}{swLabel(actR, e)}</span>
         <span className={`sw-del sw-${actL} flex items-center gap-2 text-[13px] font-bold`}>{swLabel(actL, e)}{swIcon(actL, e) && <Icon i={swIcon(actL, e)} className="size-6" />}</span>

@@ -36,6 +36,10 @@ This is the first public version of Cmail for Android. There were no earlier rel
 **Also in this build (Dec 23, 2026)**
 - Simplified Chinese (简体中文) across the whole app, alerts and widgets, beside Persian and English.
 - Swipe up or down on your account picture to switch mailboxes, like Gmail.
+- Drafts saved on the phone only, with a pencil button at the top of the inbox to reopen or delete them.
+- The sending card can be minimized to a small pill with the live upload percentage.
+- New mail slides into the open inbox on its own, with an in-app dynamic island; rows unfold and fold smoothly instead of jumping.
+- Alerts: permission is asked only when you switch alerts on; the lock is kept on the phone so alerts keep arriving while locked; the instant watcher stays awake with the screen off.
 - Changes show only after your panel confirms them: delete, move, star, read and add wait for the server, with a soft "working" state on the row.
 - **Project updates** in About: every app and panel release from GitHub, whether you are behind, and a download link.
 - A disclaimer in About and the README: install only from this repository.

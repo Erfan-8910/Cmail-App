@@ -117,7 +117,9 @@ While you type, the app checks the address and tells you what it found:
 1. Tap **Compose**.
 2. **From:** pick any of your addresses that is allowed to send.
 3. Add recipients, subject and text. Attach files with the paperclip; each one shows its own upload ring.
-4. Tap **Send**. Leaving with the back button keeps a draft.
+4. Tap **Send**. While it uploads, the card shows the percentage beside the word *Uploading*. Tap **–** to minimize it: a small pill stays above the tab bar with the live percentage, and you can keep reading mail. Tap the pill to open the card again.
+
+**Drafts.** Drafts are kept on your phone only, never on the server. Tap the floppy-disk icon to save one, or simply leave the composer: what you wrote is kept. The pencil at the top of the inbox (with a small count) opens your drafts; tap one to keep writing, or the bin to delete it. A send that fails leaves its draft in place.
 
 > Sending must be set up on the panel (Settings → Sending). If it isn't, the app tells you before you start writing.
 
@@ -133,12 +135,14 @@ Open the menu and tap **Mailboxes**.
 
 ## 🔔 Alerts
 
-Alerts are on by default and work with the app closed.
+Alerts work with the app closed. The app never asks for anything on launch; it asks only when you switch alerts on.
 
-**The first time:**
-1. Android 13+ asks for notification permission. Allow it.
-2. The app asks to run without battery limits. Allow it. Without this, Android delays alerts on a sleeping phone.
+**Turning them on:**
+1. Settings → Alerts → switch **Alerts** on. Android 13+ asks for notification permission. Allow it.
+2. The app then asks to run without battery limits. Allow it. Without this, Android delays alerts on a sleeping phone.
 3. The **Alert health** sheet opens with a checklist. Everything should be green.
+
+**With the app open,** new mail slides into the list by itself (only the new letters appear, nothing else moves) and a small island drops from the top of the screen with the sender and subject. Tap it to open the letter, or flick it up.
 
 **Alert health** (Settings → Alerts → Alert health) checks:
 
@@ -166,7 +170,7 @@ There's also a **Send test alert** button.
 
 **Turn on 2FA for your account:** Settings → Security → Two-step sign-in. Scan the QR (or tap to open it in your authenticator app), type the six digits, and it switches on.
 
-**Auto-lock:** Settings → Security → Auto-lock. Choose immediately, 1, 5 or 15 minutes in the background. Unlock with your 2FA code or your password.
+**Auto-lock:** Settings → Security → Auto-lock. Choose immediately, 1, 5 or 15 minutes in the background. Unlock with your 2FA code or your password. The lock lives on the phone, so alerts keep coming while it's locked (privately: only the count).
 
 ## 🔢 The 2FA vault and widgets
 
